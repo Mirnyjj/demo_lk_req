@@ -1,0 +1,45 @@
+import logging
+from importlib import import_module
+from types import SimpleNamespace
+
+from channels.db import database_sync_to_async
+from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.conf import settings
+from django.contrib.auth import get_user
+
+from config.api import staff_role
+
+DISPATCH_GROUP = "heat.dispatch"
+logger = logging.getLogger("heat.websocket")
+
+
+@database_sync_to_async
+def staff_has_access(session_key):
+    if not session_key:
+        return False
+    store = import_module(settings.SESSION_ENGINE).SessionStore(session_key)
+    return staff_role(get_user(SimpleNamespace(session=store))) is not None
+
+
+class DispatchConsumer(AsyncJsonWebsocketConsumer):
+    async def connect(self):
+        if not await staff_has_access(self.scope["session"].session_key):
+            await self.close(code=4403)
+            return
+        await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
+        self.subscribed = True
+        logger.info("dispatch_websocket action=connect")
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if getattr(self, "subscribed", False):
+            await self.channel_layer.group_discard(DISPATCH_GROUP, self.channel_name)
+            logger.info("dispatch_websocket action=disconnect code=%s", close_code)
+
+    async def entity_changed(self, event):
+        if not await staff_has_access(self.scope["session"].session_key):
+            await self.close(code=4403)
+            return
+        # Refresh the expiry for long-lived dispatch screens.
+        await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
+        await self.send_json(event["payload"])

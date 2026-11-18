@@ -1,0 +1,113 @@
+from rest_framework import serializers
+
+from config.api import user_info
+from repairs.api import RepairRecord
+from repairs.models import RepairWork
+
+from .models import Incident
+from .representation import (
+    AuditRecord,
+    MembershipRecord,
+    history_for,
+    membership_history,
+)
+
+
+def houses(incident, active):
+    relation = incident.memberships.all()
+    if active:
+        relation = relation.filter(
+            ended_at__isnull=True, report__building_id__in=incident.active_building_ids
+        )
+    relation = relation.select_related("report__building__district")
+    selected = {}
+    for entry in relation.order_by("linked_at", "pk"):
+        building = entry.report.building
+        selected[building.pk] = {
+            "id": building.pk,
+            "label": building.label,
+            "zone_id": entry.original_zone_id,
+        }
+    return list(selected.values())
+
+
+class IncidentRecord(serializers.ModelSerializer):
+    zone_id = serializers.IntegerField()
+    zone = serializers.CharField(source="zone.code")
+    assignee = serializers.SerializerMethodField()
+    active_buildings = serializers.SerializerMethodField()
+    historical_buildings = serializers.SerializerMethodField()
+    linked_repair_id = serializers.UUIDField(allow_null=True)
+    last_linked_repair_id = serializers.UUIDField(allow_null=True)
+    target_id = serializers.UUIDField(allow_null=True)
+
+    class Meta:
+        model = Incident
+        fields = (
+            "id",
+            "zone_id",
+            "zone",
+            "service",
+            "state",
+            "version",
+            "assignee",
+            "first_received_at",
+            "last_received_at",
+            "current_auto_priority",
+            "current_auto_reasons",
+            "peak_auto_priority",
+            "peak_auto_reasons",
+            "peak_auto_at",
+            "manual_priority",
+            "manual_priority_reason",
+            "effective_priority",
+            "vote_count",
+            "vote_building_ids",
+            "active_buildings",
+            "historical_buildings",
+            "needs_review",
+            "review_reasons",
+            "repair_coverage_issues",
+            "linked_repair_id",
+            "last_linked_repair_id",
+            "target_id",
+            "window_evaluated_at",
+            "created_at",
+        )
+
+    def get_assignee(self, incident) -> dict | None:
+        return user_info(incident.assignee) if incident.assignee_id else None
+
+    def get_active_buildings(self, incident) -> list[dict]:
+        return houses(incident, True)
+
+    def get_historical_buildings(self, incident) -> list[dict]:
+        return houses(incident, False)
+
+
+class IncidentDetailRecord(IncidentRecord):
+    memberships = serializers.SerializerMethodField()
+    repairs = serializers.SerializerMethodField()
+    audit = serializers.SerializerMethodField()
+
+    class Meta(IncidentRecord.Meta):
+        fields = (*IncidentRecord.Meta.fields, "memberships", "repairs", "audit")
+
+    def get_memberships(self, incident) -> list[dict]:
+        return MembershipRecord(membership_history(incident), many=True).data
+
+    def get_repairs(self, incident) -> list[dict]:
+        works = (
+            RepairWork.objects.filter(
+                buildings__pk__in=incident.active_building_ids,
+                service=incident.service,
+                status__in=["ACTIVE", "SCHEDULED"],
+            )
+            .distinct()
+            .prefetch_related("buildings__district")
+            .order_by("status", "planned_start", "pk")
+        )
+        return RepairRecord(works, many=True).data
+
+    def get_audit(self, incident) -> list[dict]:
+        return AuditRecord(history_for("incident", incident), many=True).data

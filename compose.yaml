@@ -1,0 +1,105 @@
+name: heat-dispatcher
+
+x-backend: &backend
+  image: heat-dispatcher-backend:${IMAGE_TAG:-local}
+  build:
+    context: .
+    dockerfile: infra/backend.Dockerfile
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    REDIS_URL: redis://redis:6379/0
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Create .env}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
+    DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Create .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Create .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    profiles: [app]
+    command: [sh, -c, "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    volumes:
+      - static_files:/app/staticfiles
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    <<: *backend
+    profiles: [app]
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - static_files:/app/staticfiles
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *backend
+    profiles: [app]
+    command: [celery, -A, config, worker, -l, info]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  beat:
+    <<: *backend
+    profiles: [app]
+    command: [celery, -A, config, beat, -l, info, --schedule, /tmp/celerybeat-schedule]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: heat-dispatcher-frontend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+    profiles: [app]
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    volumes:
+      - static_files:/app/staticfiles:ro
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  static_files:

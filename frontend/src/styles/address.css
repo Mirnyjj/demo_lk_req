@@ -1,0 +1,46 @@
+.address-search {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+}
+.address-input {
+  position: relative;
+}
+.address-input input {
+  padding-right: 2.5rem;
+}
+.clear-address {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-height: 40px;
+}
+.suggestions {
+  position: absolute;
+  z-index: 900;
+  top: 4.3rem;
+  inset-inline: 0;
+  margin: 0;
+  padding: 0.25rem;
+  max-height: 15rem;
+  overflow-y: auto;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px #18333422;
+}
+.suggestions li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.suggestions li:hover,
+.suggestions li[aria-selected='true'] {
+  background: var(--notice);
+}
+.suggestions small {
+  color: var(--muted);
+}

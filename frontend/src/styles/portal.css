@@ -1,0 +1,119 @@
+.portal-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #dceee9;
+}
+.portal-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 460px;
+  height: 460px;
+  right: clamp(-220px, 7vw, 170px);
+  top: -95px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 26px, #bedbd3 27px 28px);
+  opacity: 0.8;
+}
+.hero-content {
+  max-width: 1100px;
+  padding-block: clamp(2.7rem, 7vw, 5.2rem);
+}
+.hero-content h1 {
+  color: var(--deep);
+  font-size: clamp(2.7rem, 7vw, 5.05rem);
+  letter-spacing: -0.06em;
+}
+.hero-content p {
+  max-width: 29rem;
+  margin-top: 0.9rem;
+  color: #315c58;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+.portal-grid {
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.15rem;
+}
+.report-form h2,
+.area-status h2 {
+  margin-bottom: 1.2rem;
+}
+.area-status {
+  border-top: 4px solid #9ac6bc;
+}
+.area-status .address-label {
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.field-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: var(--muted);
+}
+.field-footer small:last-child {
+  white-space: nowrap;
+}
+.report-form .notice .actions {
+  margin-top: 0.7rem;
+}
+.work-status {
+  display: grid;
+  gap: 0.8rem;
+}
+.area-status .work-status {
+  margin-top: 0.8rem;
+}
+.work-entry {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.work-entry p {
+  margin: 0.45rem 0;
+  font-weight: 600;
+}
+.work-entry dl {
+  display: grid;
+  gap: 0.4rem;
+}
+.work-entry dl div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  font-size: 0.86rem;
+}
+.work-entry dt {
+  color: var(--muted);
+}
+.work-entry dd {
+  margin: 0;
+  font-weight: 650;
+}
+.status-page h1 {
+  margin-bottom: 1.25rem;
+}
+.status-banner {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding-bottom: 0.5rem;
+}
+.status-actions {
+  margin-block: 0.9rem 0.45rem;
+}
+@media (max-width: 720px) {
+  .portal-grid {
+    grid-template-columns: 1fr;
+  }
+  .portal-hero::before {
+    top: -145px;
+    right: -250px;
+  }
+}

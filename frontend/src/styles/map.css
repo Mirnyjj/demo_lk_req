@@ -1,0 +1,85 @@
+.map-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+.map-frame {
+  position: relative;
+  isolation: isolate;
+}
+.local-map {
+  height: clamp(275px, 45vh, 465px);
+  border-radius: 10px;
+  background: #eaf2ef;
+}
+.map-controls {
+  position: absolute;
+  z-index: 900;
+  inset: 0.6rem auto auto 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 6px #18333438;
+}
+.map-controls .button,
+.map-controls .icon-button {
+  min-height: 36px;
+  min-width: 36px;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.map-swatch,
+.map-work-marker,
+.map-social-marker {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--swatch);
+}
+.swatch-buildings {
+  border-radius: 50%;
+}
+.swatch-zones {
+  background: transparent;
+  border: 1px solid var(--swatch);
+}
+.map-work-marker,
+.map-social-marker {
+  border: 2px solid white;
+  box-shadow: 0 1px 3px #18333455;
+}
+.map-work-marker {
+  background: #157975;
+}
+.swatch-social_facilities,
+.map-social-marker {
+  transform: rotate(45deg);
+}
+.map-social-marker {
+  background: #535889;
+}
+.map-items {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 12rem;
+  overflow: auto;
+  padding-left: 1.4rem;
+}
+.map-items small {
+  display: block;
+  color: var(--muted);
+}

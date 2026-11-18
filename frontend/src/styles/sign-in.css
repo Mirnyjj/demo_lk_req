@@ -1,0 +1,15 @@
+.sign-in-page {
+  max-width: 470px;
+  padding-top: clamp(1.5rem, 6vw, 4rem);
+}
+.sign-in-panel h1 {
+  font-size: 1.8rem;
+  margin-bottom: 1.5rem;
+}
+.sign-in-panel .notice {
+  margin-bottom: 1rem;
+}
+.sign-in-panel .button {
+  justify-self: start;
+  min-width: 100px;
+}

@@ -1,0 +1,29 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+  border: 0;
+  padding: 0.8rem;
+  margin: 0 0 1rem;
+  background: #f3f7f6;
+  border-radius: 10px;
+}
+.filters .field {
+  flex: 1 1 125px;
+  gap: 0.3rem;
+}
+.filters label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.filters select,
+.filters input:not([type='checkbox']) {
+  font-size: 0.86rem;
+  padding-inline: 0.55rem;
+  min-height: 37px;
+}
+.filters .button {
+  font-size: 0.85rem;
+  min-height: 37px;
+}

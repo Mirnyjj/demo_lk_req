@@ -1,0 +1,56 @@
+from django.contrib.auth import authenticate, login, logout
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from .api import ApiView, DispatchView, no_store, read, require_staff, user_info
+from .errors import ApiFailure
+
+
+class LoginBody(serializers.Serializer):
+    username = serializers.CharField(max_length=150)
+    password = serializers.CharField(
+        max_length=4096, trim_whitespace=False, write_only=True
+    )
+
+
+class StaffSession(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    name = serializers.CharField()
+    role = serializers.ChoiceField(choices=["DISPATCHER", "ADMIN"])
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LoginView(ApiView):
+    authentication_classes = []
+
+    @extend_schema(request=LoginBody, responses={200: StaffSession})
+    def post(self, request):
+        credentials = read(LoginBody, request.data)
+        user = authenticate(request, **credentials)
+        if user is None:
+            raise ApiFailure(
+                "BAD_CREDENTIALS", 401, "Неверное имя пользователя или пароль."
+            )
+        require_staff(user)
+        login(request, user)
+        get_token(request)
+        return no_store(Response(user_info(user, role=True)))
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LogoutView(DispatchView):
+    @extend_schema(request=None, responses={204: OpenApiResponse()})
+    def post(self, request):
+        logout(request)
+        return no_store(Response(status=204))
+
+
+class MeView(DispatchView):
+    @extend_schema(responses=StaffSession)
+    def get(self, request):
+        return no_store(Response(user_info(request.user, role=True)))
