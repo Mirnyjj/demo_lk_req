@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Портал обращений в техподдержку поверх Itilium. Сервис: сервер портала (Django, Python). Бэкенд — Django Styleguide (HackSoft): модели, services.py, selectors.py, тонкие обработчики.
+  Артефакты OpenSpec пишутся на русском.
+  Обязательные источники (лежат рядом, в ../support-portal-docs):
+  - ../support-portal-docs/AGENTS.md — архитектура и соглашения (длина файла до 150 строк, секреты и адреса только из окружения).
+  - ../support-portal-docs/docs/project/decisions.md — принятые решения, отклонённые варианты не предлагать.
+  - ../support-portal-docs/docs/engineering/ — стек (stack.md), тесты (testing.md), зависимости (dependencies.md).
+
+rules:
+  specs:
+    - Каждое требование тестируемо, со сценариями WHEN/THEN.
+    - Отдельно перечислять крайние случаи (пустые значения, границы, ошибки внешних систем, повторы) и сценарии приёмки.
+  tasks:
+    - "Тест раньше кода: для каждого требования и крайнего случая — задача на тест."
+    - Задачи на сценарии приёмки по testing.md.

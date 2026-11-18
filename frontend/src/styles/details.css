@@ -1,0 +1,109 @@
+.details-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: none;
+  width: min(700px, 100%);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: -10px 0 35px #102b3322;
+}
+.details-dialog::backdrop {
+  background: #0b262c60;
+}
+.dialog-header {
+  position: sticky;
+  z-index: 1000;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem clamp(1rem, 4vw, 1.7rem);
+  background: var(--deep);
+  color: white;
+}
+.dialog-header .icon-button {
+  color: white;
+  border-color: #6b9290;
+}
+.dialog-header .icon-button:hover {
+  background: #265355;
+}
+.dialog-body {
+  padding: 1.1rem clamp(1rem, 4vw, 1.7rem) 2rem;
+}
+.dialog-body h2 {
+  margin: 0.45rem 0 0.4rem;
+}
+.dialog-body h3 {
+  margin-block: 0 0.5rem;
+}
+.detail-section {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--border);
+}
+.detail-section ul,
+.detail-section ol {
+  margin-block: 0.2rem;
+  padding-inline-start: 1.25rem;
+}
+.detail-section p {
+  line-height: 1.4;
+}
+.facts-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 0.6rem;
+}
+.facts-grid > div {
+  padding: 0.65rem;
+  background: #f3f7f6;
+  border-radius: 8px;
+}
+.facts-grid dt {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.facts-grid dd {
+  margin: 0.25rem 0 0;
+  font-weight: 650;
+}
+.history-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.history-list small {
+  color: var(--muted);
+}
+.report-text {
+  white-space: pre-wrap;
+  border-radius: 8px;
+  background: #f3f7f6;
+  padding: 0.65rem;
+}
+.action-form {
+  margin-top: 0.55rem;
+  padding: 0.8rem;
+  background: #f3f7f6;
+  border-radius: 8px;
+}
+.address-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.details-dialog .notice {
+  margin-top: 0.25rem;
+}
+summary {
+  cursor: pointer;
+}
