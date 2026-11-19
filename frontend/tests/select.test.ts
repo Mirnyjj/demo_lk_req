@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { afterEach, expect, it } from 'vitest'
 import { defineComponent, ref } from 'vue'
-import AppSelect from '../src/components/AppSelect.vue'
+import AppSelect from '../src/shared/ui/select/AppSelect.vue'
 
 afterEach(cleanup)
 

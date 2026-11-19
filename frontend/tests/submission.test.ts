@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useResidentForm } from '../src/features/resident/useResidentForm'
-import { useSubmission } from '../src/features/resident/useSubmission'
+import { useResidentForm } from '../src/features/report-submission/model/useResidentForm'
+import { useSubmission } from '../src/features/report-submission/model/useSubmission'
 import { ref } from 'vue'
-import type { ReportInput } from '../src/shared/publicApi'
+import type { ReportInput } from '../src/shared/api/public'
 
 const input: ReportInput = {
   building_id: 101,

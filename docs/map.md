@@ -2,7 +2,7 @@
 
 - В локальном `.env` задайте `DADATA_API_KEY`, `DADATA_SEARCH_CITY` (по умолчанию Самара) и `YANDEX_MAPS_API_KEY`. Перезапустите backend после изменения переменных. Ключ DaData использует только backend. Ключ JavaScript API выдаёт браузеру GET `/api/v1/public/map-config`.
 - GET `/api/v1/public/addresses?include_external=1&q=…` дополняет локальный справочник подсказками DaData. После выбора frontend отправляет подписанную подсказку на POST `/api/v1/public/addresses/resolve` с CSRF. Backend уточняет точку отдельным запросом к DaData и проверяет её по полигонам настроенных зон обслуживания.
-- Яндекс Карты используют `frontend/src/shared/customization.json`. При недоступности подложки адрес и объекты диспетчерской показываются на локальной схеме.
+- Яндекс Карты используют `frontend/src/shared/lib/yandex-map/customization.json`. При недоступности подложки адрес и объекты диспетчерской показываются на локальной схеме.
 
 ## Справка DaData
 

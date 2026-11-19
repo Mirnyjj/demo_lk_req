@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { createPinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
-import RepairEditor from '../src/features/dispatch/RepairEditor.vue'
-import type { Repair } from '../src/shared/dispatchTypes'
+import RepairEditor from '../src/features/dispatch-actions/ui/RepairEditor.vue'
+import type { Repair } from '../src/shared/api/contracts/dispatch'
 
 const active = {
   id: 'a410a6f2-2610-464e-bff8-4963f9ec9234',

@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/vue'
 import { defineComponent } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useLive } from '../src/features/dispatch/useLive'
+import { useLive } from '../src/widgets/dispatch-workspace/model/useLive'
 
 class TestSocket extends EventTarget {
   static instances: TestSocket[] = []

@@ -97,12 +97,17 @@ def test_automatic_zone_includes_boundary_with_zero_coordinates(staff_client):
     ServiceZone.objects.create(district=other, code="N", geometry=polygon)
     body = automatic_payload(district, 0, 0)
 
-    assert staff_client[0].post(URL, body, content_type="application/json").status_code == 403
+    assert (
+        staff_client[0].post(URL, body, content_type="application/json").status_code
+        == 403
+    )
     created = save_address(staff_client, body)
     assert created.status_code == 201
     assert created.json()["zone_id"] == zone.pk
     assert created.json()["coordinates"] == [0, 0]
-    assert BuildingService.objects.get(building_id=created.json()["id"]).zone_id == zone.pk
+    assert (
+        BuildingService.objects.get(building_id=created.json()["id"]).zone_id == zone.pk
+    )
     assert IncidentBucket.objects.filter(zone=zone, service="POWER").exists()
     repeated = save_address(staff_client, body)
     assert repeated.status_code == 200

@@ -1,0 +1,54 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+  border: 0;
+  padding: 0.8rem;
+  margin: 0 0 1rem;
+  background: #f4f5f7;
+  border-radius: 10px;
+}
+.filters .field {
+  flex: 1 1 125px;
+  gap: 0.3rem;
+}
+.filters label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.filters select,
+.filters input:not([type='checkbox']) {
+  font-size: 0.86rem;
+  padding-inline: 0.55rem;
+  min-height: 44px;
+}
+.filters .button {
+  font-size: 0.85rem;
+  min-height: 44px;
+}
+.filters .app-select-trigger {
+  min-height: 44px;
+  font-size: 0.86rem;
+  padding-inline: 0.55rem;
+}
+.filter-panel {
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.filter-panel summary {
+  padding: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-panel summary span {
+  float: right;
+  font-weight: 400;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.filter-panel .filters {
+  margin: 0;
+  border-radius: 0 0 8px 8px;
+}
