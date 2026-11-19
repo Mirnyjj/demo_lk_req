@@ -11,6 +11,7 @@ import {
 } from '@/shared/api'
 
 import { useAction } from './useAction'
+import { toApi, toInput } from './repairDates'
 
 const transitions: Record<RepairState, RepairState[]> = {
   DRAFT: ['DRAFT', 'SCHEDULED', 'ACTIVE'],
@@ -18,19 +19,6 @@ const transitions: Record<RepairState, RepairState[]> = {
   ACTIVE: ['ACTIVE', 'COMPLETED', 'CANCELLED'],
   COMPLETED: ['COMPLETED'],
   CANCELLED: ['CANCELLED'],
-}
-
-function toInput(value: string | null, precision: 'minute' | 'millisecond' = 'minute') {
-  if (!value) return ''
-  return new Date(Date.parse(value) + 4 * 3600 * 1000)
-    .toISOString()
-    .slice(0, precision === 'minute' ? 16 : 23)
-}
-
-function toApi(value: string | null, original?: string | null) {
-  if (!value) return null
-  if (original && value === toInput(original)) return original
-  return value.length === 16 ? value + ':00+04:00' : value + '+04:00'
 }
 
 function makeDraft(repair: Repair | null) {
@@ -63,11 +51,13 @@ export function useRepairForm(
     draft.value = makeDraft(repair.value)
     buildings.value = repair.value?.buildings || []
     version.value = repair.value?.version
+    address.value = null
   }
 
   watch(repair, () => {
     if (!editing.value) reset()
   })
+  watch(address, add)
   watch(
     () => draft.value.status,
     (status) => {
@@ -84,9 +74,14 @@ export function useRepairForm(
       buildings.value = [...buildings.value, { id: current.id, label: current.label }]
     }
     address.value = null
+    error.value = ''
   }
 
   async function submit() {
+    if (address.value && !address.value.services.includes(draft.value.service)) {
+      error.value = 'Выберите дом с услугой ремонта или очистите выбранный адрес.'
+      return
+    }
     const current = repair.value
     const payload: RepairInput = {
       ...draft.value,
@@ -141,7 +136,6 @@ export function useRepairForm(
     version,
     error,
     busy,
-    add,
     submit,
     start,
     cancel,

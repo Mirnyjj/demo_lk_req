@@ -40,8 +40,8 @@ export const stateStyle = (state: string) =>
 const reasons: Record<string, string> = {
   P1_VOTES: 'Достигнут порог сигналов для P1',
   P2_VOTES: 'Достигнут порог сигналов для P2',
-  SOCIAL_FACILITY_NEAR: 'Социальный объект рядом в той же зоне',
-  NEAR_SOCIAL_FACILITY: 'Социальный объект рядом в той же зоне',
+  SOCIAL_FACILITY_NEAR: 'Социальный объект рядом',
+  NEAR_SOCIAL_FACILITY: 'Социальный объект рядом',
   MULTIPLE_REPAIRS: 'Несколько действующих работ',
   UNKNOWN_SERVICE: 'Услуга требует уточнения',
   REPAIR_COMPLETED_CLOSE_REQUIRED: 'Ремонт завершён. Проверьте, можно ли закрыть инцидент',

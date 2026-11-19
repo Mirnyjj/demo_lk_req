@@ -7,7 +7,7 @@ from config.api import check_version
 from config.errors import ApiFailure
 from dispatch.aggregates import update_incident
 from dispatch.clustering import detach_member
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 from dispatch.models import Incident, IncidentMembership
 from events.models import OutboxEvent
 from events.service import audit, enqueue, notify
@@ -45,7 +45,7 @@ def request_revision(report, now):
 
 @transaction.atomic
 def change_report(report_id, version, actor, *, service=None, reason="", now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     membership = active_membership(report_id)
     incident = (
@@ -77,7 +77,6 @@ def change_report(report_id, version, actor, *, service=None, reason="", now=Non
                 detach_member(membership, now, "RECLASSIFIED")
             report.state = Report.State.RECEIVED
             report.processing_reason = None
-        report.zone_id = assignment.zone_id
         report.service = service
         report.symptom = f"HELP_{service}"
         report.classification_source = "MANUAL"

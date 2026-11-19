@@ -58,7 +58,9 @@ def resolve(client, suggestion, csrf=None):
 
 
 @pytest.mark.django_db
-def test_select_address_uses_precise_coordinates_and_covered_services(demo, provider):
+def test_select_address_uses_precise_coordinates_without_assigning_services(
+    demo, provider
+):
     BuildingService.objects.filter(service="HOT_WATER").delete()
     client = Client(enforce_csrf_checks=True)
     csrf = client.get("/api/v1/public/session").json()["csrf_token"]
@@ -72,7 +74,7 @@ def test_select_address_uses_precise_coordinates_and_covered_services(demo, prov
     assert selected.status_code == 200
     house = selected.json()
     assert house["coordinates"] == [50.6, 53.4]
-    assert house["services"] == ["HEATING"]
+    assert house["services"] == []
     assert resolve(client, item["suggestion"], csrf).json() == house
     assert Building.objects.count() == 3
     assert provider[1]["query"] == "г Теплогород, ул Новая, д 7"

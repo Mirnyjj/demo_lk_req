@@ -11,7 +11,7 @@ from .incident_lifecycle import (
     require_open,
     resolve_incident,
 )
-from .locking import lock_buckets
+from .locking import lock_dispatch
 from .manual_group import manual_group as manual_group
 from .models import IncidentState
 from .votes import active_memberships
@@ -19,7 +19,7 @@ from .votes import active_memberships
 
 @transaction.atomic
 def apply_action(incident_id, action, data, actor, *, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     incident = get_locked(incident_id)
     check_version(incident, data["version"])

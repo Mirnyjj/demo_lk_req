@@ -2,9 +2,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 from dispatch.models import OPEN_STATES, Incident, IncidentMembership
 from dispatch.votes import window_filter
+from events.service import notify
 from reports.models import Report
 from reports.revisions import request_revision
 
@@ -50,7 +51,7 @@ def _affected_report_ids(repair, revisions, now):
 
 @transaction.atomic
 def process_repair(repair_id, version, *, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     work = RepairWork.objects.filter(pk=repair_id).first()
     if (
@@ -75,3 +76,4 @@ def process_repair(repair_id, version, *, now=None):
     work.processed_version = version
     work.processing_attempts += 1
     work.save(update_fields=["processed_version", "processing_attempts"])
+    notify("repair_processing", work, now)

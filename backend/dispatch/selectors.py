@@ -1,4 +1,4 @@
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q
 from rest_framework import serializers
 
 from catalog.choices import Service
@@ -14,7 +14,6 @@ class DispatchFilters(serializers.Serializer):
     district_id = serializers.IntegerField(
         min_value=1, max_value=2**63 - 1, required=False
     )
-    zone_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     service = serializers.ChoiceField(choices=Service.choices, required=False)
     state = serializers.CharField(max_length=24, required=False)
     priority = serializers.ChoiceField(choices=Priority.choices, required=False)
@@ -41,7 +40,7 @@ def _state_filter(values, permitted):
 
 
 def incident_results(filters):
-    query = Incident.objects.select_related("zone", "assignee")
+    query = Incident.objects.select_related("building__district", "assignee")
     state = filters.get("state")
     if state is None:
         query = query.filter(state__in=OPEN_STATES)
@@ -54,16 +53,11 @@ def incident_results(filters):
     current = IncidentMembership.objects.filter(
         incident_id=OuterRef("pk"), ended_at__isnull=True
     )
-    if "zone_id" in filters:
-        zone = filters["zone_id"]
-        query = query.filter(
-            Q(zone_id=zone) | Exists(current.filter(original_zone_id=zone))
-        )
     if "district_id" in filters:
         district = filters["district_id"]
         query = query.filter(
-            Q(zone__district_id=district)
-            | Exists(current.filter(original_zone__district_id=district))
+            Q(building__district_id=district)
+            | Exists(current.filter(original_building__district_id=district))
         )
     return _with_period(query, "created_at", filters).order_by(
         "effective_priority", "first_received_at", "pk"
@@ -71,19 +65,15 @@ def incident_results(filters):
 
 
 def report_results(filters):
-    query = Report.objects.select_related("building__district", "zone")
-    for key in ("service", "zone_id"):
-        if key in filters:
-            query = query.filter(**{key: filters[key]})
+    query = Report.objects.select_related("building__district")
+    if "service" in filters:
+        query = query.filter(service=filters["service"])
     if filters.get("state", "ALL") != "ALL":
         _state_filter(filters["state"], Report.State.values)
         query = query.filter(state=filters["state"])
     if "district_id" in filters:
         district = filters["district_id"]
-        query = query.filter(
-            Q(zone__district_id=district)
-            | Q(zone__isnull=True, building__district_id=district)
-        )
+        query = query.filter(building__district_id=district)
     if "priority" in filters:
         query = query.filter(
             Exists(
@@ -107,11 +97,6 @@ def repair_results(filters):
         query = query.filter(service=filters["service"])
     if "district_id" in filters:
         query = query.filter(buildings__district_id=filters["district_id"])
-    if "zone_id" in filters:
-        query = query.filter(
-            buildings__services__zone_id=filters["zone_id"],
-            buildings__services__service=F("service"),
-        )
     return (
         _with_period(query, "created_at", filters)
         .distinct()

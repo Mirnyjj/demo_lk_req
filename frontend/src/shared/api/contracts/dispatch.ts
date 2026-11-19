@@ -1,4 +1,3 @@
-import type { FeatureCollection } from 'geojson'
 import type { Service } from '../public'
 
 export type Priority = 'P1' | 'P2' | 'P3'
@@ -9,10 +8,9 @@ export type Staff = {
   role: 'DISPATCHER' | 'ADMIN'
 }
 export type District = { id: number; name: string; city: string }
-export type Zone = { id: number; code: string; district_id: number }
 export type Bbox = [number, number, number, number]
-export type Catalog = { districts: District[]; zones: Zone[]; bbox: Bbox }
-export type Building = { id: number; label: string; zone_id?: number }
+export type Catalog = { districts: District[]; bbox: Bbox }
+export type Building = { id: number; label: string }
 export type Versioned = { id: string; version: number }
 export type Page<T> = {
   count: number
@@ -29,18 +27,22 @@ export type Audit = {
   reason?: string
 }
 export type Membership = {
-  report_id?: string
-  incident_id?: string
-  building_id?: number
-  address?: string
+  report_id: string
+  incident_id: string
+  building_id: number
+  original_building_id: number
+  address: string
+  received_at: string
   linked_at: string
   ended_at: string | null
-  reason?: string
+  linked_reason: string
+  end_reason: string | null
 }
 
 export type Incident = Versioned & {
-  zone_id: number
-  zone: string
+  building_id: number
+  building: string
+  district: string
   service: Service
   state: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'MERGED'
   assignee: { id: number; name: string; username: string; email: string } | null
@@ -74,8 +76,6 @@ export type Incident = Versioned & {
 export type Report = Versioned & {
   building_id: number
   address: string
-  zone_id: number | null
-  zone: string | null
   description: string | null
   explicit_service: Service | null
   service: Service | null
@@ -136,13 +136,6 @@ export type Filters = {
   service: string
   priority: string
   district_id: string
-  zone_id: string
   created_from: string
   created_to: string
-}
-export type MapLayer = 'zones' | 'buildings' | 'repairs' | 'social_facilities'
-export type MapData = {
-  evaluated_at: string
-  filters: object
-  layers: Record<MapLayer, FeatureCollection>
 }

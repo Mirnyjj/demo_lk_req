@@ -3,7 +3,6 @@ import { storeToRefs } from 'pinia'
 import { AppSelect } from '@/shared/ui'
 import { useResidentAccount } from '@/entities/session'
 import { AddressStatus } from '@/widgets/address-status'
-import HeatRoute from './HeatRoute.vue'
 import { useResidentForm } from '@/features/report-submission'
 import { serviceLabel } from '@/entities/service'
 
@@ -29,20 +28,6 @@ const {
 
 <template>
   <div class="resident-page">
-    <section class="portal-hero">
-      <div class="page-container hero-content">
-        <div class="hero-copy">
-          <h1>Ваш дом.<br />Ваши услуги.</h1>
-          <p>
-            {{ profile?.address?.label }}. Проверяйте работы и сообщайте о проблемах по подключённым услугам.
-          </p>
-          <a class="hero-link" href="#resident-form-title"
-            >Проверить мой адрес <span aria-hidden="true">↓</span></a
-          >
-        </div>
-        <HeatRoute />
-      </div>
-    </section>
     <div class="page-container portal-grid">
       <section class="panel report-form" aria-labelledby="resident-form-title">
         <h2 id="resident-form-title" tabindex="-1">Сообщить о проблеме</h2>

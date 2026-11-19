@@ -26,7 +26,6 @@ class BuildingBody(serializers.Serializer):
     )
     longitude = serializers.FloatField(min_value=-180, max_value=180)
     latitude = serializers.FloatField(min_value=-90, max_value=90)
-    zone_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     services = serializers.ListField(
         child=serializers.ChoiceField(choices=Service.choices),
         min_length=1,
@@ -41,13 +40,9 @@ class BuildingBody(serializers.Serializer):
         return attrs
 
 
-class StaffBuilding(AddressResponse):
-    zone_id = serializers.IntegerField()
-
-
 class BuildingsView(DispatchView):
     @extend_schema(
-        request=BuildingBody, responses={200: StaffBuilding, 201: StaffBuilding}
+        request=BuildingBody, responses={200: AddressResponse, 201: AddressResponse}
     )
     def post(self, request):
         building, created = register_building(

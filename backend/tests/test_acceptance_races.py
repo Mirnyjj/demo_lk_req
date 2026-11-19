@@ -30,8 +30,8 @@ def concurrently(function, values):
 
 
 def test_simultaneous_threshold_creates_one_incident(demo, send_report):
-    for index, house in enumerate((demo[0], demo[1], demo[0], demo[1])):
-        send_report(house, f"parallel-{index}")
+    for index in range(4):
+        send_report(demo[0], f"parallel-{index}")
     reports = list(Report.objects.order_by("received_at"))
     for report in reports[:2]:
         process_report(report.pk, report.processing_revision)
@@ -50,8 +50,8 @@ def test_simultaneous_threshold_creates_one_incident(demo, send_report):
 
 
 def test_concurrent_claim_has_exactly_one_assignee(demo, send_report):
-    for index, house in enumerate((demo[0], demo[1], demo[0])):
-        send_report(house, f"claim-{index}")
+    for index in range(3):
+        send_report(demo[0], f"claim-{index}")
     for report in Report.objects.all():
         process_report(report.pk, report.processing_revision)
     incident = Incident.objects.get()
@@ -73,8 +73,8 @@ def test_concurrent_claim_has_exactly_one_assignee(demo, send_report):
 
 
 def test_duplicate_worker_delivery_does_not_duplicate_membership(demo, send_report):
-    for index, house in enumerate((demo[0], demo[1], demo[0])):
-        send_report(house, f"redeliver-{index}")
+    for index in range(3):
+        send_report(demo[0], f"redeliver-{index}")
     reports = list(Report.objects.order_by("received_at"))
     for report in reports[:2]:
         process_report(report.pk, report.processing_revision)

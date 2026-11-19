@@ -16,7 +16,7 @@ test('mobile dispatcher reads every row field and opens a card without sideways 
     const path = new URL(route.request().url()).pathname;
     let body;
     if (path.endsWith('/session/me')) body = { id: 1, username: 'dispatcher', name: 'Диспетчер', role: 'DISPATCHER' };
-    else if (path.endsWith('/catalog')) body = { districts: [], zones: [], bbox: [50.13, 53.18, 50.16, 53.20] };
+    else if (path.endsWith('/catalog')) body = { districts: [], bbox: [50.13, 53.18, 50.16, 53.20] };
     else if (path.endsWith('/' + repair.id)) body = repair;
     else if (path.endsWith('/repairs')) body = { count: 1, next: null, previous: null, results: [repair] };
     else body = { count: 0, next: null, previous: null, results: [] };

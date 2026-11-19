@@ -7,18 +7,16 @@ from django.utils import timezone
 
 
 @pytest.mark.django_db
-def test_group_uses_unique_reporters_latest_house_and_keeps_history_after_window(
-    demo, send_report
-):
+def test_group_uses_unique_reporters_and_keeps_history_after_window(demo, send_report):
     from dispatch.models import Incident, IncidentMembership
     from dispatch.window import evaluate_windows
     from reports.models import Report
     from reports.processing import process_report
 
-    first, second = demo
+    first = demo[0]
     repeat_client, _ = send_report(first, "one")
-    send_report(second, "two", repeat_client)
-    send_report(second, "three")
+    send_report(first, "two", repeat_client)
+    send_report(first, "three")
     for report in Report.objects.order_by("received_at"):
         process_report(report.pk, report.processing_revision)
     assert not Incident.objects.exists()
@@ -28,7 +26,7 @@ def test_group_uses_unique_reporters_latest_house_and_keeps_history_after_window
     process_report(report.pk, report.processing_revision)
     incident = Incident.objects.get()
     assert incident.vote_count == 3
-    assert sorted(incident.vote_building_ids) == sorted([first.pk, second.pk])
+    assert incident.vote_building_ids == [first.pk]
     assert IncidentMembership.objects.filter(ended_at__isnull=True).count() == 4
 
     evaluate_windows(now=report.received_at + timedelta(minutes=60))
@@ -100,8 +98,8 @@ def test_dispatch_requires_role_and_claim_checks_version(demo, send_report):
     unauthorized.force_login(User.objects.create_user("reader"))
     assert unauthorized.get(path).status_code == 403
 
-    for index, building in enumerate([demo[0], demo[1], demo[0]]):
-        send_report(building, str(index))
+    for index in range(3):
+        send_report(demo[0], str(index))
     for report in Report.objects.order_by("received_at"):
         process_report(report.pk, report.processing_revision)
     incident = Incident.objects.get()

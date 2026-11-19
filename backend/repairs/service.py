@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from config.api import check_version
 from config.errors import ApiFailure
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 from events.models import OutboxEvent
 from events.service import audit, enqueue, notify
 
@@ -43,7 +43,7 @@ def _get_locked(repair_id):
 
 @transaction.atomic
 def save_repair(data, *, repair_id=None, initial_id=None, actor=None, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     if repair_id is None:
         if data.get("status", "DRAFT") != "DRAFT":
@@ -83,7 +83,7 @@ def save_repair(data, *, repair_id=None, initial_id=None, actor=None, now=None):
 
 @transaction.atomic
 def reprocess_repair(repair_id, version, actor, *, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     work = _get_locked(repair_id)
     check_version(work, version)

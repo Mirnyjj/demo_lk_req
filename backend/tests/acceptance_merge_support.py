@@ -1,62 +1,31 @@
-import pytest
 from django.test import Client
 
-from catalog.models import (
-    Building,
-    BuildingService,
-    ServiceZone,
-    ServiceZoneAdjacency,
-    SocialFacility,
-)
+from catalog.models import District, SocialFacility
 from dispatch.merge import merge_incidents
 from dispatch.models import Incident
 from reports.models import Report
 from reports.processing import process_report
 
-pytestmark = pytest.mark.django_db
-
 
 def groups(demo, send_report):
-    first_zone = demo[0].services.get(service="HEATING").zone
-    neighbor = ServiceZone.objects.create(
-        district=first_zone.district,
-        code="С-2",
-        geometry={
-            "type": "Polygon",
-            "coordinates": [
-                [[51, 53], [52, 53], [52, 54], [51, 54], [51, 53]],
-            ],
-        },
+    target_house, source_house = demo
+    source_house.district = District.objects.create(
+        city=source_house.district.city, name="Удалённый"
     )
-    ServiceZoneAdjacency.objects.create(first_zone=first_zone, second_zone=neighbor)
-    homes = [
-        Building.objects.create(
-            district=neighbor.district,
-            street="Смежная",
-            number=str(number),
-            longitude=51.5,
-            latitude=53.5,
-        )
-        for number in (1, 2)
-    ]
-    for home in homes:
-        for service in ("HEATING", "HOT_WATER"):
-            BuildingService.objects.create(
-                building=home, zone=neighbor, service=service
-            )
-    SocialFacility.objects.create(type="HOSPITAL", name="Больница", building=homes[0])
+    source_house.longitude = 55
+    source_house.save()
+    SocialFacility.objects.create(
+        type="HOSPITAL", name="Больница", building=source_house
+    )
     clients = [Client(enforce_csrf_checks=True) for _ in range(3)]
-    for prefix, buildings in (("target", demo), ("source", homes)):
-        for index, (home, client) in enumerate(
-            zip((buildings[0], buildings[1], buildings[0]), clients)
-        ):
-            send_report(home, f"{prefix}-{index}", client)
+    for prefix, house in (("target", target_house), ("source", source_house)):
+        for index, client in enumerate(clients):
+            send_report(house, f"{prefix}-{index}", client)
         for report in Report.objects.order_by("received_at"):
             process_report(report.pk, report.processing_revision)
     return (
-        Incident.objects.get(zone=neighbor),
-        Incident.objects.get(zone=first_zone),
-        homes,
+        Incident.objects.get(building=source_house),
+        Incident.objects.get(building=target_house),
     )
 
 

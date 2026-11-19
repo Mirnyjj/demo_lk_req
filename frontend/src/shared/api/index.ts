@@ -20,7 +20,6 @@ export type {
   Priority,
   Staff,
   District,
-  Zone,
   Bbox,
   Catalog,
   Building,
@@ -36,6 +35,5 @@ export type {
   Queue,
   View,
   Filters,
-  MapLayer,
-  MapData,
 } from './contracts/dispatch'
+export type { HeatmapFeature, MapData } from './contracts/heatmap'

@@ -21,12 +21,12 @@ const emit = defineEmits<{
             <span class="sr-only">Отметить</span>
           </th>
           <th scope="col">
-            {{ view === 'incidents' ? 'Зона' : view === 'reports' ? 'Адрес' : 'Работа' }}
+            {{ view === 'repairs' ? 'Работа' : 'Адрес' }}
           </th>
           <th scope="col">Услуга</th>
           <th scope="col">Статус</th>
           <th v-if="view === 'incidents'" scope="col">Приоритет</th>
-          <th v-if="view === 'incidents'" scope="col">Голоса / дома</th>
+          <th v-if="view === 'incidents'" scope="col">Подтверждения</th>
           <th scope="col">Время (Самара)</th>
         </tr>
       </thead>
@@ -44,8 +44,8 @@ const emit = defineEmits<{
           <th scope="row">
             <button class="table-link" type="button" @click="emit('select', row)">
               {{
-                'active_buildings' in row
-                  ? row.zone
+                'building' in row
+                  ? row.building
                   : 'address' in row
                     ? row.address
                     : row.description || 'Ремонт без описания'
@@ -64,7 +64,7 @@ const emit = defineEmits<{
                 row.effective_priority
               }}</span>
             </td>
-            <td data-label="Голоса / дома">{{ row.vote_count }} / {{ row.vote_building_ids.length }}</td>
+            <td data-label="Подтверждения">{{ row.vote_count }}</td>
           </template>
           <td data-label="Время (Самара)">
             {{

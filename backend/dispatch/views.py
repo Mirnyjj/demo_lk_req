@@ -36,7 +36,8 @@ class IncidentDetailView(DispatchView):
     @extend_schema(responses=IncidentDetailRecord)
     def get(self, request, incident_id):
         item = get_object_or_404(
-            Incident.objects.select_related("zone", "assignee"), pk=incident_id
+            Incident.objects.select_related("building__district", "assignee"),
+            pk=incident_id,
         )
         return Response(IncidentDetailRecord(item).data)
 

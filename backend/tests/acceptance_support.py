@@ -23,7 +23,7 @@ def process_all():
 
 
 def make_incident(demo, send_report):
-    for index, house in enumerate((demo[0], demo[1], demo[0])):
-        send_report(house, f"group-{index}")
+    for index in range(3):
+        send_report(demo[0], f"group-{index}")
     process_all()
     return Incident.objects.get()

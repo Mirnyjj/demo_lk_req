@@ -18,7 +18,6 @@ const {
   version,
   error,
   busy,
-  add,
   submit,
   start,
   cancel,
@@ -118,14 +117,6 @@ const states = computed(() => options.value.map((value) => ({ value, label: stat
         <small v-if="address && !address.services.includes(draft.service)" class="text-danger"
           >Эта услуга недоступна по адресу.</small
         >
-        <button
-          class="button secondary"
-          type="button"
-          :disabled="busy || !address?.services.includes(draft.service)"
-          @click="add"
-        >
-          Добавить адрес
-        </button>
       </section>
       <div class="actions">
         <button

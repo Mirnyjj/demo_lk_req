@@ -43,10 +43,6 @@ const finalized = computed(
         </dd>
       </div>
       <div>
-        <dt>Зона</dt>
-        <dd>{{ report.zone || 'Уточняется' }}</dd>
-      </div>
-      <div>
         <dt>Источник классификации</dt>
         <dd>
           {{ report.classification_source ? reasonLabel(report.classification_source) : 'Уточняется' }}

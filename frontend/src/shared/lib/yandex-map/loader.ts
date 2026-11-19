@@ -1,4 +1,3 @@
-import type { MultiPolygon, Polygon } from 'geojson'
 import customization from './customization.json'
 import { request } from '@/shared/api'
 
@@ -15,6 +14,10 @@ type MapOptions = {
 }
 type MapUpdate = { location: { bounds: LngLatBounds; zoom: number }; mapInAction: boolean }
 export type YandexMap = {
+  readonly bounds: LngLatBounds
+  readonly center: readonly [number, number, number]
+  readonly zoom: number
+  readonly projection: { toWorldCoordinates(point: LngLat): { x: number; y: number } }
   addChild(child: Entity): YandexMap
   removeChild(child: Entity): YandexMap
   update(options: { location: YandexLocation }): void
@@ -29,12 +32,10 @@ export type YandexMaps = {
     options: { coordinates: LngLat; zIndex?: number; blockEvents?: boolean },
     element: HTMLElement,
   ) => Entity
-  YMapFeature: new (options: {
-    geometry: MultiPolygon | Polygon
-    style: { fill: string; fillOpacity: number; stroke: { color: string; width: number }[] }
-    onClick?: (event: MouseEvent, mapEvent: { coordinates: LngLat }) => void
+  YMapListener: new (options: {
+    onUpdate: (update: MapUpdate) => void
+    onResize?: (update: { mapInAction: boolean }) => void
   }) => Entity
-  YMapListener: new (options: { onUpdate: (update: MapUpdate) => void }) => Entity
 }
 
 declare global {

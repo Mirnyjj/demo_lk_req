@@ -39,9 +39,16 @@ test('the dispatcher completes a newly activated repair with the suggested compl
   await dialog.getByLabel('Источник сведений').fill('Проверка стенда');
   await dialog.getByRole('combobox', { name: 'Добавить дом' }).fill('Солнечная');
   await dialog.getByRole('option').filter({ hasText: 'Солнечная' }).first().click();
-  await dialog.getByRole('button', { name: 'Добавить адрес' }).click();
   const draft = await saveRepair(page, dialog.getByRole('button', { name: 'Создать черновик' }), 'POST');
   expect(draft.status).toBe('DRAFT');
+  expect(draft.building_ids).toHaveLength(1);
+  expect(draft.buildings).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Ремонты', exact: true }).click();
+  await page.getByRole('button', { name: description, exact: true }).click();
+  await expect(dialog.getByText(draft.buildings[0].label, { exact: true })).toBeVisible();
 
   const edit = dialog.getByRole('button', { name: /Изменить/ });
   const save = dialog.getByRole('button', { name: 'Сохранить изменения' });
@@ -59,6 +66,7 @@ test('the dispatcher completes a newly activated repair with the suggested compl
   const active = await saveRepair(page, save, 'PATCH');
   expect(active.status).toBe('ACTIVE');
   expect(active.version).toBe(draft.version + 1);
+  expect(active.building_ids).toEqual(draft.building_ids);
 
   await edit.click();
   await status.click();
@@ -76,7 +84,7 @@ test('the dispatcher completes a newly activated repair with the suggested compl
 
   const detail = await page.request.get(`/api/v1/dispatch/repairs/${draft.id}`);
   expect(detail.ok()).toBe(true);
-  expect(await detail.json()).toMatchObject({ id: draft.id, status: 'COMPLETED', version: completed.version });
+  expect(await detail.json()).toMatchObject({ id: draft.id, status: 'COMPLETED', version: completed.version, building_ids: draft.building_ids });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: description }) });

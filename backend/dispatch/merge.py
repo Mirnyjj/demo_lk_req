@@ -2,7 +2,6 @@ from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
 
-from catalog.models import ServiceZoneAdjacency
 from config.api import check_version
 from config.errors import ApiFailure
 from events.service import audit, notify
@@ -10,15 +9,15 @@ from reports.models import Report
 
 from .actions import require_open
 from .aggregates import update_incident
-from .locking import lock_buckets
-from .models import Incident, IncidentMembership, IncidentState
+from .locking import lock_dispatch
+from .models import Incident, IncidentBucket, IncidentMembership, IncidentState
 
 
 @transaction.atomic
 def merge_incidents(
     source_id, target_id, version, target_version, reason, actor, *, now=None
 ):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     incidents = {
         item.pk: item
@@ -32,16 +31,11 @@ def merge_incidents(
     for incident, expected in ((source, version), (target, target_version)):
         check_version(incident, expected)
         require_open(incident)
-    first, second = sorted((source.zone_id, target.zone_id))
-    if (
-        source.service != target.service
-        or not ServiceZoneAdjacency.objects.filter(
-            first_zone_id=first, second_zone_id=second
-        ).exists()
-    ):
+    if source.pk == target.pk or source.service != target.service:
         raise ApiFailure(
-            "INCOMPATIBLE_INCIDENTS", 409, "Нужны смежные основные зоны одной услуги."
+            "INCOMPATIBLE_INCIDENTS", 409, "Выберите два инцидента одной услуги."
         )
+    IncidentBucket.objects.filter(incident=source).update(incident=target)
     source_members = source.memberships.filter(ended_at__isnull=True)
     moved = list(source_members)
     reports = list(
@@ -55,7 +49,7 @@ def merge_incidents(
             IncidentMembership(
                 incident=target,
                 report_id=item.report_id,
-                original_zone_id=item.original_zone_id,
+                original_building_id=item.original_building_id,
                 linked_at=now,
                 linked_reason="MERGED",
             )

@@ -3,7 +3,6 @@ import type {
   Bbox,
   Catalog,
   Filters,
-  MapData,
   Page,
   Queue,
   Repair,
@@ -11,6 +10,7 @@ import type {
   Staff,
   View,
 } from './contracts/dispatch'
+import type { MapData } from './contracts/heatmap'
 
 async function write<T>(path: string, body: object, method: 'POST' | 'PATCH' = 'POST') {
   return request<T>(path, { method, body, csrf: await csrfToken() })

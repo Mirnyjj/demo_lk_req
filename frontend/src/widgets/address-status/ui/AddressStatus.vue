@@ -36,7 +36,7 @@ const { status, loading, error, refresh } = useBuildingStatus(
     <template v-else>
       <p class="address-label">{{ address.label }}</p>
       <p v-if="!address.services.length" class="notice warning" role="status">
-        Адрес вне подтверждённой зоны обслуживания. Отправка сообщения недоступна.
+        Отправка сообщений доступна после регистрации дома и его услуг диспетчером.
       </p>
       <p v-else-if="loading" role="status" class="muted">Проверяем реестр работ…</p>
       <div v-else-if="error" role="alert">

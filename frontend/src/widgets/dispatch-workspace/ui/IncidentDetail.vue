@@ -21,13 +21,13 @@ const emit = defineEmits<{
         <span class="pill warning">{{ incident.effective_priority }}</span>
         <span class="pill" :class="stateStyle(incident.state)">{{ stateLabel(incident.state) }}</span>
       </div>
-      <h2>Инцидент в зоне {{ incident.zone }}</h2>
-      <p class="muted">{{ serviceLabel(incident.service) }} · {{ incident.id }}</p>
+      <h2>{{ incident.building }}</h2>
+      <p class="muted">{{ serviceLabel(incident.service) }} · {{ incident.district }} · {{ incident.id }}</p>
     </div>
     <dl class="facts-grid">
       <div>
         <dt>Подтверждения</dt>
-        <dd>{{ incident.vote_count }} · {{ incident.vote_building_ids.length }} домов</dd>
+        <dd>{{ incident.vote_count }}</dd>
       </div>
       <div>
         <dt>Первое сообщение</dt>
@@ -69,20 +69,21 @@ const emit = defineEmits<{
         {{ incident.review_reasons.map(reasonLabel).join(', ') }}
       </p>
     </section>
-    <section class="detail-section">
-      <h3>Дома инцидента</h3>
-      <p v-if="!incident.active_buildings.length" class="muted">Активных домов нет.</p>
-      <ul v-else>
-        <li v-for="building in incident.active_buildings" :key="building.id">
-          {{ building.label }}
-        </li>
+    <section
+      v-if="
+        incident.active_buildings.length > 1 ||
+        incident.historical_buildings.some(({ id }) => id !== incident.building_id)
+      "
+      class="detail-section"
+    >
+      <h3>Связанные дома</h3>
+      <ul v-if="incident.active_buildings.length">
+        <li v-for="building in incident.active_buildings" :key="building.id">{{ building.label }}</li>
       </ul>
       <details v-if="incident.historical_buildings.length">
         <summary>История домов ({{ incident.historical_buildings.length }})</summary>
         <ul>
-          <li v-for="building in incident.historical_buildings" :key="building.id">
-            {{ building.label }}
-          </li>
+          <li v-for="building in incident.historical_buildings" :key="building.id">{{ building.label }}</li>
         </ul>
       </details>
     </section>

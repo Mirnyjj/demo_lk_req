@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from catalog.models import Building
 from config.errors import ApiFailure
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 from events.models import OutboxEvent
 from events.service import enqueue, notify
 from residents.access import require_building_service
@@ -48,6 +48,7 @@ def submit_report(session_id, key, body, address, *, owner_id=None):
                 "Этот ключ уже использован для другого сообщения.",
             )
         return old.report, False
+    lock_dispatch()
     owner = None
     if owner_id is not None:
         owner = ResidentProfile.objects.select_for_update().get(pk=owner_id)
@@ -56,7 +57,10 @@ def submit_report(session_id, key, body, address, *, owner_id=None):
     if not building:
         raise ApiFailure("BUILDING_NOT_FOUND", message="Выберите дом из справочника.")
     if not building.services.exists():
-        raise ApiFailure("ADDRESS_NOT_SERVED", message="Адрес вне зоны обслуживания.")
+        raise ApiFailure(
+            "ADDRESS_NOT_SERVED",
+            message="Адрес отсутствует в списке обслуживаемых домов.",
+        )
     assignment, mismatch, suggested = resolve_service_choice(
         building,
         description,
@@ -68,7 +72,6 @@ def submit_report(session_id, key, body, address, *, owner_id=None):
     )
 
     ip = lock_ip_rate(address)
-    lock_buckets()
     now = timezone.now()
     enforce_rate_limit(session, ip, now)
     report = Report.objects.create(
@@ -78,7 +81,6 @@ def submit_report(session_id, key, body, address, *, owner_id=None):
         description=description,
         explicit_service=requested,
         service=assignment.service if assignment else None,
-        zone_id=assignment.zone_id if assignment else None,
         symptom=f"HELP_{suggested}" if suggested else "UNKNOWN",
         classification_source="RESIDENT" if requested else "AUTO",
         classifier_version=VERSION,

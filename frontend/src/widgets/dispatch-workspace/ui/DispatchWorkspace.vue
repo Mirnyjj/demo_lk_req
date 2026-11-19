@@ -30,9 +30,9 @@ const {
   detailError,
   catalog,
   catalogError,
+  buildingSaved,
   select,
   openRow,
-  openMap,
   repairSaved,
   close,
   toggle,
@@ -43,7 +43,7 @@ const {
 <template>
   <section class="page-container dispatch-workspace">
     <WorkspaceHeader :connected="connected" />
-    <BuildingManager :catalog="catalog" @saved="refresh" />
+    <BuildingManager :catalog="catalog" @saved="buildingSaved" />
     <nav class="queue-nav" aria-label="Очереди диспетчера">
       <button
         v-for="(label, key) in tabs"
@@ -75,11 +75,10 @@ const {
             >
               {{ showMap ? 'Скрыть карту' : 'Карта' }}
             </button>
-            <button class="button quiet" type="button" @click="refresh">Обновить</button>
           </div>
         </header>
         <p v-if="catalogError && view !== 'repairs'" class="muted" role="status">
-          Не удалось загрузить районы и зоны. {{ catalogError }}
+          Не удалось загрузить районы. {{ catalogError }}
         </p>
         <details class="filter-panel">
           <summary>Фильтры очереди <span>Статус, услуга и период</span></summary>
@@ -132,7 +131,7 @@ const {
         :filters="filters"
         :bbox="catalog.bbox"
         :revision="revision"
-        @select="openMap"
+        @select="select"
       />
     </div>
     <DetailsDialog

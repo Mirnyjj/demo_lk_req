@@ -7,7 +7,7 @@ from uuid import UUID
 from django.db import connection, transaction
 from django.utils import timezone
 
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 from events.models import OutboxEvent
 from events.service import audit, notify
 from repairs.models import RepairWork
@@ -40,7 +40,7 @@ def _event(kind, entity_id, rev):
 
 @transaction.atomic
 def mark_failure(entity, entity_id, revision, *, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     is_report = entity == "report"
     model, kind = (
@@ -81,7 +81,7 @@ def mark_failure(entity, entity_id, revision, *, now=None):
         else:
             item.processing_failed_version = revision
         audit("PROCESSING_FAILED", entity, item, after={"revision": revision}, now=now)
-        notify(entity, item, now)
+        notify(entity if is_report else "repair_processing", item, now)
     else:
         _event(kind, entity_id, revision).update(
             state=OutboxEvent.State.PENDING,

@@ -7,12 +7,6 @@ import { queueStates, stateLabel } from '@/entities/dispatch-record'
 
 const props = defineProps<{ view: View; catalog: Catalog | null }>()
 const filters = defineModel<Filters>({ required: true })
-const zones = computed(
-  () =>
-    props.catalog?.zones.filter(
-      (zone) => !filters.value.district_id || String(zone.district_id) === filters.value.district_id,
-    ) ?? [],
-)
 const states = computed(() => [
   { value: '', label: 'Все статусы' },
   ...queueStates[props.view].map((value) => ({ value, label: stateLabel(value) })),
@@ -26,15 +20,10 @@ const districts = computed(() => [
   { value: '', label: 'Все районы' },
   ...(props.catalog?.districts ?? []).map(({ id, name }) => ({ value: String(id), label: name })),
 ])
-const zoneOptions = computed(() => [
-  { value: '', label: 'Все зоны' },
-  ...zones.value.map(({ id, code }) => ({ value: String(id), label: code })),
-])
 function set<K extends keyof Filters>(key: K, value: Filters[K]) {
   filters.value = {
     ...filters.value,
     [key]: value,
-    ...(key === 'district_id' ? { zone_id: '' } : {}),
   }
 }
 function reset() {
@@ -43,7 +32,6 @@ function reset() {
     service: '',
     priority: '',
     district_id: '',
-    zone_id: '',
     created_from: '',
     created_to: '',
   }
@@ -79,15 +67,6 @@ function reset() {
           :options="districts"
           :model-value="filters.district_id"
           @update:model-value="set('district_id', $event)"
-        />
-      </div>
-      <div class="field">
-        <label for="filter-zone">Зона</label>
-        <AppSelect
-          id="filter-zone"
-          :options="zoneOptions"
-          :model-value="filters.zone_id"
-          @update:model-value="set('zone_id', $event)"
         />
       </div>
       <div class="field">
