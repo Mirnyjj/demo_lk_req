@@ -1,0 +1,113 @@
+.account-heading,
+.account-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.account-heading {
+  margin-bottom: 2rem;
+}
+.account-heading h1 {
+  font-size: clamp(1.9rem, 4vw, 3rem);
+}
+.account-heading p {
+  margin-top: 0.5rem;
+}
+.account-section-head {
+  margin-bottom: 1.2rem;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.account-card {
+  border-top: 4px solid var(--orange);
+}
+.account-number {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+.account-number strong {
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.account-services {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.account-services li {
+  background: #fff0e6;
+  color: var(--accent);
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.account-report-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+.account-report-list li {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+.resident-address {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f4f5f7;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+@media (max-width: 800px) {
+  .account-auth,
+  .account-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .account-auth {
+    padding-block: 1.5rem;
+    max-width: 600px;
+  }
+  .account-intro {
+    padding-top: 0;
+  }
+  .account-intro h1 {
+    font-size: 2.3rem;
+  }
+  .account-intro p {
+    margin-top: 0.8rem;
+    font-size: 1rem;
+  }
+  .account-heading {
+    margin-bottom: 1.3rem;
+  }
+}
+
+.building-manager {
+  margin-bottom: 1.2rem;
+  padding: 1rem;
+}
+.building-manager summary {
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+}
+.building-manager > p {
+  margin-block: 1rem;
+}

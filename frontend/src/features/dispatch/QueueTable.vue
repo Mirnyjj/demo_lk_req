@@ -31,7 +31,7 @@ const emit = defineEmits<{
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.id" :class="{ 'selected-row': selected === row.id }">
-          <td v-if="'address' in row">
+          <td v-if="'address' in row" class="row-check" data-label="Отметить">
             <input
               type="checkbox"
               :aria-label="'Выбрать сигнал по адресу ' + row.address"
@@ -51,21 +51,21 @@ const emit = defineEmits<{
               }}
             </button>
           </th>
-          <td>{{ serviceLabel(row.service) }}</td>
-          <td>
+          <td data-label="Услуга">{{ serviceLabel(row.service) }}</td>
+          <td data-label="Статус">
             <span class="pill" :class="stateStyle('status' in row ? row.status : row.state)">
               {{ stateLabel('status' in row ? row.status : row.state) }}
             </span>
           </td>
           <template v-if="'effective_priority' in row">
-            <td>
+            <td data-label="Приоритет">
               <span class="pill" :class="row.effective_priority === 'P3' ? '' : 'warning'">{{
                 row.effective_priority
               }}</span>
             </td>
-            <td>{{ row.vote_count }} / {{ row.vote_building_ids.length }}</td>
+            <td data-label="Голоса / дома">{{ row.vote_count }} / {{ row.vote_building_ids.length }}</td>
           </template>
-          <td>
+          <td data-label="Время (Самара)">
             {{
               cityTime(
                 'first_received_at' in row

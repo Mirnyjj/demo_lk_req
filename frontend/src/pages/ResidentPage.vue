@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import AddressSearch from '../features/address/AddressSearch.vue'
-import WorkStatus from '../features/resident/WorkStatus.vue'
-import { useBuildingStatus } from '../features/resident/useBuildingStatus'
+import { storeToRefs } from 'pinia'
+import AppSelect from '../components/AppSelect.vue'
+import { useResidentAccount } from '../features/account/useResidentAccount'
+import AddressStatus from '../features/resident/AddressStatus.vue'
+import HeatRoute from '../features/resident/HeatRoute.vue'
 import { useResidentForm } from '../features/resident/useResidentForm'
 import { serviceLabel } from '../shared/labels'
 
+const { profile } = storeToRefs(useResidentAccount())
 const {
   address,
   service,
   description,
   charCount,
+  serviceOptions,
   valid,
   locked,
   busy,
@@ -20,31 +24,47 @@ const {
   submit,
   useSuggested,
   startNew,
-} = useResidentForm()
-const { status, loading, error: statusError, refresh } = useBuildingStatus(address, service)
+} = useResidentForm(profile)
 </script>
 
 <template>
   <div class="resident-page">
     <section class="portal-hero">
       <div class="page-container hero-content">
-        <h1>Отопление и<br />горячая вода</h1>
-        <p>Узнайте о работах по вашему адресу или сообщите о проблеме диспетчеру.</p>
+        <div class="hero-copy">
+          <h1>Ваш дом.<br />Ваши услуги.</h1>
+          <p>
+            {{ profile?.address?.label }}. Проверяйте работы и сообщайте о проблемах по подключённым услугам.
+          </p>
+          <a class="hero-link" href="#resident-form-title"
+            >Проверить мой адрес <span aria-hidden="true">↓</span></a
+          >
+        </div>
+        <HeatRoute />
       </div>
     </section>
     <div class="page-container portal-grid">
       <section class="panel report-form" aria-labelledby="resident-form-title">
-        <h2 id="resident-form-title">Сообщить о проблеме</h2>
+        <h2 id="resident-form-title" tabindex="-1">Сообщить о проблеме</h2>
+        <p class="form-intro muted">Опишите, что случилось. Мы передадим сообщение диспетчеру.</p>
         <form class="stack" @submit.prevent="submit()">
-          <AddressSearch v-model="address" :disabled="locked" />
+          <div class="resident-address">
+            <strong>{{ address?.label }}</strong
+            ><RouterLink to="/account">Изменить адрес и услуги</RouterLink>
+          </div>
+          <p v-if="!serviceOptions.length" class="notice warning" role="status">
+            В кабинете не выбраны обслуживаемые услуги. Проверьте настройки профиля.
+          </p>
           <div class="field">
-            <label for="resident-service">Услуга <span class="muted">(по желанию)</span></label>
-            <select id="resident-service" v-model="service" :disabled="locked">
-              <option :value="null">Определить по описанию</option>
-              <option v-for="item in address?.services" :key="item" :value="item">
-                {{ serviceLabel(item) }}
-              </option>
-            </select>
+            <label for="resident-service">Услуга</label>
+            <AppSelect
+              id="resident-service"
+              v-model="service"
+              :disabled="locked"
+              :options="serviceOptions.map((value) => ({ value, label: serviceLabel(value) }))"
+              placeholder="Выберите подключённую услугу"
+              required
+            />
           </div>
           <div class="field">
             <label for="description">Что случилось?</label>
@@ -99,24 +119,7 @@ const { status, loading, error: statusError, refresh } = useBuildingStatus(addre
           </div>
         </form>
       </section>
-      <aside class="panel area-status" aria-labelledby="area-status-title">
-        <h2 id="area-status-title">Работы по адресу</h2>
-        <p v-if="!address" class="muted">
-          Выберите дом из подсказок, чтобы проверить текущие и запланированные работы.
-        </p>
-        <template v-else>
-          <p class="address-label">{{ address.label }}</p>
-          <p v-if="loading" role="status" class="muted">Проверяем реестр работ…</p>
-          <div v-else-if="statusError" role="alert">
-            <p class="notice error">{{ statusError }}</p>
-            <button type="button" class="button secondary" @click="refresh">Проверить снова</button>
-          </div>
-          <template v-else-if="status">
-            <p class="muted">{{ serviceLabel(status.service) }}</p>
-            <WorkStatus :status="status" />
-          </template>
-        </template>
-      </aside>
+      <AddressStatus v-if="service" :address="address" :service="service" />
     </div>
   </div>
 </template>

@@ -12,14 +12,17 @@ const transitions: Record<RepairState, RepairState[]> = {
   CANCELLED: ['CANCELLED'],
 }
 
-function toInput(value: string | null) {
+function toInput(value: string | null, precision: 'minute' | 'millisecond' = 'minute') {
   if (!value) return ''
-  return new Date(Date.parse(value) + 4 * 3600 * 1000).toISOString().slice(0, 16)
+  return new Date(Date.parse(value) + 4 * 3600 * 1000)
+    .toISOString()
+    .slice(0, precision === 'minute' ? 16 : 23)
 }
 
 function toApi(value: string | null, original?: string | null) {
   if (!value) return null
-  return original && value === toInput(original) ? original : value + ':00+04:00'
+  if (original && value === toInput(original)) return original
+  return value.length === 16 ? value + ':00+04:00' : value + '+04:00'
 }
 
 function makeDraft(repair: Repair | null) {
@@ -57,6 +60,14 @@ export function useRepairForm(
   watch(repair, () => {
     if (!editing.value) reset()
   })
+  watch(
+    () => draft.value.status,
+    (status) => {
+      if (status === 'COMPLETED' && !draft.value.actual_completed_at) {
+        draft.value.actual_completed_at = toInput(new Date().toISOString(), 'millisecond')
+      }
+    },
+  )
 
   function add() {
     const current = address.value
@@ -75,7 +86,7 @@ export function useRepairForm(
       source: draft.value.source.trim(),
       planned_start: toApi(draft.value.planned_start, current?.planned_start),
       eta: toApi(draft.value.eta, current?.eta),
-      actual_completed_at: toApi(draft.value.actual_completed_at, current?.actual_completed_at),
+      actual_completed_at: draft.value.status === 'COMPLETED' ? toApi(draft.value.actual_completed_at) : null,
       building_ids: buildings.value.map(({ id }) => id),
     }
     const originalVersion = version.value

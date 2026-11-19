@@ -1,18 +1,41 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
+import type { ResidentProfile } from '../../shared/accountApi'
 import { useRouter } from 'vue-router'
 import type { Address, Service } from '../../shared/publicApi'
 import { useSubmission } from './useSubmission'
 
-export function useResidentForm() {
+export function useResidentForm(profile: Ref<ResidentProfile | null>) {
   const router = useRouter()
-  const submission = useSubmission()
+  const submission = useSubmission(profile.value?.id)
   const attempt = submission.pending.value
-  const address = ref<Address | null>(attempt?.address || null)
-  const service = ref<Service | null>(attempt?.body.service || null)
+  const address = ref<Address | null>(attempt?.address || profile.value?.address || null)
+  const service = ref<Service | null>(attempt?.body.service || profile.value?.services[0] || null)
   const description = ref(attempt?.body.description || '')
   const charCount = computed(() => Array.from(description.value.trim()).length)
-  const valid = computed(() => !!address.value && charCount.value >= 3 && charCount.value <= 500)
+  const serviceOptions = computed(
+    () => profile.value?.services.filter((item) => profile.value?.address?.services.includes(item)) || [],
+  )
+  const valid = computed(
+    () =>
+      !!profile.value &&
+      address.value?.id === profile.value.address?.id &&
+      !!service.value &&
+      serviceOptions.value.includes(service.value) &&
+      charCount.value >= 3 &&
+      charCount.value <= 500,
+  )
   const locked = computed(() => submission.busy.value || submission.uncertain.value)
+
+  watch(
+    profile,
+    (value) => {
+      if (submission.uncertain.value) return
+      address.value = value?.address || null
+      if (!service.value || !serviceOptions.value.includes(service.value))
+        service.value = serviceOptions.value[0] || null
+    },
+    { flush: 'sync' },
+  )
 
   watch(address, (value) => {
     if (service.value && !value?.services.includes(service.value)) service.value = null
@@ -53,6 +76,7 @@ export function useResidentForm() {
     service,
     description,
     charCount,
+    serviceOptions,
     valid,
     locked,
     submit,

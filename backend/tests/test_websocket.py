@@ -1,4 +1,5 @@
 import json
+from asyncio import sleep
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -85,5 +86,56 @@ def test_websocket_origin_role_and_session_revocation(settings):
         assert (await socket.receive_output())["type"] == "websocket.close"
         await socket.send_input({"type": "websocket.disconnect", "code": 1000})
         await socket.wait()
+
+    async_to_sync(scenario)()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_websocket_receives_after_redis_idle(settings):
+    from dispatch.consumer import DISPATCH_GROUP
+
+    settings.ALLOWED_HOSTS = ["testserver"]
+    layer_settings = settings.CHANNEL_LAYERS["default"]
+    settings.CHANNEL_LAYERS = {
+        "default": {
+            **layer_settings,
+            "CONFIG": {
+                **layer_settings["CONFIG"],
+                "prefix": f"heat-ws-test:{uuid4()}:",
+            },
+        }
+    }
+    from config.asgi import application
+
+    staff = Client()
+    staff.force_login(User.objects.create_superuser("ws-idle-admin"))
+    cookie = f"sessionid={staff.cookies['sessionid'].value}"
+    payload = {
+        "event_id": str(uuid4()),
+        "entity_id": str(uuid4()),
+        "entity_type": "repair",
+        "version": 2,
+        "occurred_at": datetime.now(UTC).isoformat(),
+    }
+
+    async def scenario():
+        layer = get_channel_layer()
+        socket = connect(application, "http://testserver", cookie)
+        try:
+            await socket.send_input({"type": "websocket.connect"})
+            assert (await socket.receive_output())["type"] == "websocket.accept"
+
+            await sleep(5.5)
+
+            await layer.group_send(
+                DISPATCH_GROUP, {"type": "entity.changed", "payload": payload}
+            )
+            message = await socket.receive_output()
+            assert json.loads(message["text"]) == payload
+            await socket.send_input({"type": "websocket.disconnect", "code": 1000})
+            await socket.wait()
+        finally:
+            socket.stop(exceptions=False)
+            await layer.flush()
 
     async_to_sync(scenario)()

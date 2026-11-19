@@ -1,12 +1,20 @@
-import { request } from './http'
+import { csrfToken, request } from './http'
+import type { LngLat } from './yandexMap'
 
-export type Service = 'HEATING' | 'HOT_WATER'
+export type Service = 'HEATING' | 'HOT_WATER' | 'POWER' | 'COLD_WATER' | 'WASTEWATER'
 export type Address = {
+  city?: string
+  street?: string
+  number?: string
+  block?: string
   id: number
   label: string
   district: string
   services: Service[]
+  coordinates?: LngLat
 }
+
+export type AddressSuggestion = Address | { id: null; label: string; district: string; suggestion: string }
 
 type Work = {
   service: Service
@@ -45,9 +53,20 @@ export type ReportInput = {
 }
 
 export const findAddresses = (query: string, signal: AbortSignal) =>
-  request<Address[]>('/public/addresses?' + new URLSearchParams({ q: query }), {
+  request<AddressSuggestion[]>(
+    '/public/addresses?' + new URLSearchParams({ q: query, include_external: '1' }),
+    { signal },
+  )
+
+export async function resolveAddress(suggestion: string, signal: AbortSignal) {
+  const csrf = await csrfToken(signal)
+  return request<Address>('/public/addresses/resolve', {
+    method: 'POST',
+    body: { suggestion },
+    csrf,
     signal,
   })
+}
 
 export const getBuildingStatus = (id: number, service: Service, signal: AbortSignal) =>
   request<BuildingStatus>(`/public/buildings/${id}/status?service=${service}`, {

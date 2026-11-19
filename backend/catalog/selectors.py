@@ -1,6 +1,20 @@
 from .models import Building, BuildingService, normalize_address
 
 
+def address_data(building):
+    return {
+        "id": building.pk,
+        "label": building.label,
+        "district": building.district.name,
+        "city": building.district.city,
+        "street": building.street,
+        "number": building.number,
+        "block": building.block,
+        "services": sorted(item.service for item in building.services.all()),
+        "coordinates": [building.longitude, building.latitude],
+    }
+
+
 def search_addresses(query):
     words = normalize_address(query).split()
     if len(query.strip()) < 2 or not words:
@@ -9,12 +23,7 @@ def search_addresses(query):
     for word in words:
         buildings = buildings.filter(normalized_address__contains=word)
     return [
-        {
-            "id": building.pk,
-            "label": building.label,
-            "district": building.district.name,
-            "services": sorted(item.service for item in building.services.all()),
-        }
+        address_data(building)
         for building in buildings.order_by("normalized_address", "pk")[:10]
     ]
 

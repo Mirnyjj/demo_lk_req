@@ -1,6 +1,5 @@
 import pytest
 from acceptance_support import active_work, process_all
-from django.test import Client
 
 from dispatch.models import Incident
 from repairs.processing import process_repair
@@ -15,16 +14,14 @@ pytestmark = pytest.mark.django_db
 def test_multiple_active_repairs_hide_eta_and_require_review(demo, send_report):
     active_work(demo)
     active_work(demo)
-    _, url = send_report(demo[0], "ambiguous")
+    resident, url = send_report(demo[0], "ambiguous")
     process_all()
     report = Report.objects.get()
     assert report.state == "NEEDS_REVIEW"
     assert report.processing_reason == "AMBIGUOUS_REPAIR"
-    data = (
-        Client()
-        .get("/api/v1/public" + url.replace("/report/", "/reports/") + "/status")
-        .json()
-    )
+    data = resident.get(
+        "/api/v1/public" + url.replace("/report/", "/reports/") + "/status"
+    ).json()
     assert data["current_work"] == {"kind": "MULTIPLE", "work": None}
     assert data["public_status"] == "WORKS_ACTIVE_UNCERTAIN"
     assert not Incident.objects.exists()

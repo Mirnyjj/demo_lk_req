@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppSelect from '../../components/AppSelect.vue'
+import { serviceOptions } from '../../lib/selectOptions'
 import { operate } from '../../shared/dispatchApi'
 import type { Report } from '../../shared/dispatchTypes'
-import { services } from '../../shared/labels'
 import type { Service } from '../../shared/publicApi'
 import { useAction } from './useAction'
 
@@ -48,10 +49,13 @@ function reprocess() {
     <form v-if="showForm" class="stack action-form" @submit.prevent="classify">
       <label class="field">
         Услуга
-        <select v-model="service" required>
-          <option :value="null" disabled>Выберите услугу</option>
-          <option v-for="(name, key) in services" :key="key" :value="key">{{ name }}</option>
-        </select>
+        <AppSelect
+          v-model="service"
+          :options="serviceOptions"
+          placeholder="Выберите услугу"
+          aria-label="Услуга"
+          required
+        />
       </label>
       <label class="field">Причина <textarea v-model="reason" rows="2" required /></label>
       <button class="button primary" type="submit" :disabled="busy || !service || !reason.trim()">

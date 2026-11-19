@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import AppSelect from '../../components/AppSelect.vue'
 import { operate } from '../../shared/dispatchApi'
 import type { Incident, Priority } from '../../shared/dispatchTypes'
 import { ApiError } from '../../shared/http'
@@ -16,6 +17,21 @@ const repair = ref('')
 const target = ref('')
 const { candidates, mergeError, loadingCandidates, loadCandidates, cancelCandidates } = useMergeCandidates()
 const { run, busy, error } = useAction(() => emit('refresh'))
+const priorities = [
+  { value: null, label: 'Автоматический' },
+  ...(['P1', 'P2', 'P3'] as const).map((value) => ({ value, label: value })),
+]
+const repairs = computed(() =>
+  (props.incident.repairs ?? [])
+    .filter(({ status }) => status === 'ACTIVE')
+    .map(({ id, description }) => ({ value: id, label: description || id })),
+)
+const candidateOptions = computed(() =>
+  candidates.value.map(({ id, zone, effective_priority }) => ({
+    value: id,
+    label: `${zone} · ${effective_priority} · ${id.slice(0, 8)}`,
+  })),
+)
 
 function choose(selected: Action) {
   action.value = selected
@@ -98,35 +114,27 @@ async function submit() {
     <form v-if="action" class="stack action-form" @submit.prevent="submit">
       <label v-if="action === 'priority'" class="field">
         Ручной приоритет
-        <select v-model="priority">
-          <option :value="null">Автоматический</option>
-          <option v-for="item in ['P1', 'P2', 'P3']" :key="item">
-            {{ item }}
-          </option>
-        </select>
+        <AppSelect v-model="priority" :options="priorities" aria-label="Ручной приоритет" />
       </label>
       <label v-if="action === 'link-repair'" class="field">
         Подходящий ремонт
-        <select v-model="repair" required>
-          <option value="" disabled>Выберите запись</option>
-          <option
-            v-for="item in incident.repairs?.filter(({ status }) => status === 'ACTIVE')"
-            :key="item.id"
-            :value="item.id"
-          >
-            {{ item.description || item.id }}
-          </option>
-        </select>
+        <AppSelect
+          v-model="repair"
+          :options="repairs"
+          placeholder="Выберите запись"
+          aria-label="Подходящий ремонт"
+          required
+        />
       </label>
       <label v-if="action === 'merge'" class="field">
         Итоговый инцидент
-        <select v-model="target" required>
-          <option value="" disabled>Выберите инцидент</option>
-          <option v-for="item in candidates" :key="item.id" :value="item.id">
-            {{ item.zone }} · {{ item.effective_priority }} ·
-            {{ item.id.slice(0, 8) }}
-          </option>
-        </select>
+        <AppSelect
+          v-model="target"
+          :options="candidateOptions"
+          placeholder="Выберите инцидент"
+          aria-label="Итоговый инцидент"
+          required
+        />
         <small v-if="mergeError" role="alert">{{ mergeError }}</small>
         <small v-else-if="loadingCandidates" role="status">Загружаем инциденты…</small>
         <small v-else-if="!candidates.length">Нет инцидентов для объединения.</small>

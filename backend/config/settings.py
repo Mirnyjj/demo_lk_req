@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "catalog",
     "repairs",
     "reports",
+    "residents",
     "dispatch",
     "events",
 ]
@@ -71,8 +72,13 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
+            # Channels waits up to five seconds for a message on an idle channel.
             "hosts": [
-                {"address": REDIS_URL, "socket_connect_timeout": 1, "socket_timeout": 1}
+                {
+                    "address": REDIS_URL,
+                    "socket_connect_timeout": 1,
+                    "socket_timeout": 10,
+                }
             ],
             "group_expiry": 3600,
         },

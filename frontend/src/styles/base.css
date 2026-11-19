@@ -1,15 +1,16 @@
 :root {
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #183334;
-  background: #f4f7f6;
+  font-family: Bahnschrift, 'Segoe UI', system-ui, sans-serif;
+  color: #292c30;
+  background: #f4f5f7;
   font-synthesis: none;
-  --ink: #183334;
-  --muted: #4e6868;
-  --deep: #123b3d;
-  --accent: #176862;
-  --border: #d4e0de;
+  --ink: #292c30;
+  --muted: #62666d;
+  --deep: #292c30;
+  --accent: #b74708;
+  --orange: #ed6a18;
+  --border: #e1e3e7;
   --surface: #fff;
-  --notice: #eef5f3;
+  --notice: #f4f5f7;
   --danger: #a13b33;
   --warning: #813c13;
 }
@@ -39,7 +40,7 @@ textarea:disabled {
   opacity: 0.65;
 }
 :focus-visible {
-  outline: 3px solid #be6428;
+  outline: 3px solid var(--orange);
   outline-offset: 3px;
 }
 [tabindex='-1']:focus {

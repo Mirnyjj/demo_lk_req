@@ -11,10 +11,10 @@ select,
 textarea {
   display: block;
   width: 100%;
-  min-height: 42px;
+  min-height: 46px;
   color: var(--ink);
   background: white;
-  border: 1px solid #b7c8c6;
+  border: 1px solid #c8cbd0;
   border-radius: 8px;
   padding: 0.6rem 0.75rem;
   font-weight: 400;
@@ -29,7 +29,7 @@ input[type='checkbox'] {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #637977;
+  color: #6c7078;
 }
 .actions {
   display: flex;
@@ -39,7 +39,7 @@ textarea::placeholder {
 }
 .button,
 .icon-button {
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -59,13 +59,13 @@ textarea::placeholder {
   background: var(--deep);
 }
 .button.secondary {
-  border-color: #b5ceca;
-  background: #f6faf9;
+  border-color: #d8dbe0;
+  background: white;
 }
 .button.secondary:hover:not(:disabled),
 .button.quiet:hover:not(:disabled),
 .icon-button:hover:not(:disabled) {
-  background: #e9f3f1;
+  background: #fff0e6;
 }
 .icon-button {
   min-width: 40px;
@@ -100,8 +100,8 @@ textarea::placeholder {
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #305b58;
-  background: #eaf3f1;
+  color: #4e555e;
+  background: #eef0f3;
 }
 .back-link {
   display: inline-block;

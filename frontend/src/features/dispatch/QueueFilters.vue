@@ -1,16 +1,35 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AppSelect from '../../components/AppSelect.vue'
+import { serviceOptions } from '../../lib/selectOptions'
 import type { Catalog, Filters, View } from '../../shared/dispatchTypes'
-import { services } from '../../shared/labels'
 import { queueStates, stateLabel } from './queueLabels'
 
 const props = defineProps<{ view: View; catalog: Catalog | null }>()
 const filters = defineModel<Filters>({ required: true })
-const zones = computed(() =>
-  props.catalog?.zones.filter(
-    (zone) => !filters.value.district_id || String(zone.district_id) === filters.value.district_id,
-  ),
+const zones = computed(
+  () =>
+    props.catalog?.zones.filter(
+      (zone) => !filters.value.district_id || String(zone.district_id) === filters.value.district_id,
+    ) ?? [],
 )
+const states = computed(() => [
+  { value: '', label: 'Все статусы' },
+  ...queueStates[props.view].map((value) => ({ value, label: stateLabel(value) })),
+])
+const services = [{ value: '', label: 'Все услуги' }, ...serviceOptions]
+const priorities = [
+  { value: '', label: 'Все приоритеты' },
+  ...['P1', 'P2', 'P3'].map((value) => ({ value, label: value })),
+]
+const districts = computed(() => [
+  { value: '', label: 'Все районы' },
+  ...(props.catalog?.districts ?? []).map(({ id, name }) => ({ value: String(id), label: name })),
+])
+const zoneOptions = computed(() => [
+  { value: '', label: 'Все зоны' },
+  ...zones.value.map(({ id, code }) => ({ value: String(id), label: code })),
+])
 function set<K extends keyof Filters>(key: K, value: Filters[K]) {
   filters.value = {
     ...filters.value,
@@ -36,69 +55,49 @@ function reset() {
     <legend class="sr-only">Фильтры очереди</legend>
     <div class="field">
       <label for="filter-state">Статус</label>
-      <select
+      <AppSelect
         id="filter-state"
-        :value="filters.state"
-        @change="set('state', ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">Все статусы</option>
-        <option v-for="item in queueStates[view]" :key="item" :value="item">
-          {{ stateLabel(item) }}
-        </option>
-      </select>
+        :options="states"
+        :model-value="filters.state"
+        @update:model-value="set('state', $event)"
+      />
     </div>
     <div class="field">
       <label for="filter-service">Услуга</label>
-      <select
+      <AppSelect
         id="filter-service"
-        :value="filters.service"
-        @change="set('service', ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">Все услуги</option>
-        <option v-for="(label, key) in services" :key="key" :value="key">
-          {{ label }}
-        </option>
-      </select>
+        :options="services"
+        :model-value="filters.service"
+        @update:model-value="set('service', $event)"
+      />
     </div>
     <template v-if="view !== 'repairs'">
       <div class="field">
         <label for="filter-district">Район</label>
-        <select
+        <AppSelect
           id="filter-district"
-          :value="filters.district_id"
-          @change="set('district_id', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">Все районы</option>
-          <option v-for="item in catalog?.districts" :key="item.id" :value="item.id">
-            {{ item.name }}
-          </option>
-        </select>
+          :options="districts"
+          :model-value="filters.district_id"
+          @update:model-value="set('district_id', $event)"
+        />
       </div>
       <div class="field">
         <label for="filter-zone">Зона</label>
-        <select
+        <AppSelect
           id="filter-zone"
-          :value="filters.zone_id"
-          @change="set('zone_id', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">Все зоны</option>
-          <option v-for="item in zones" :key="item.id" :value="item.id">
-            {{ item.code }}
-          </option>
-        </select>
+          :options="zoneOptions"
+          :model-value="filters.zone_id"
+          @update:model-value="set('zone_id', $event)"
+        />
       </div>
       <div class="field">
         <label for="filter-priority">Приоритет</label>
-        <select
+        <AppSelect
           id="filter-priority"
-          :value="filters.priority"
-          @change="set('priority', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">Все приоритеты</option>
-          <option v-for="item in ['P1', 'P2', 'P3']" :key="item">
-            {{ item }}
-          </option>
-        </select>
+          :options="priorities"
+          :model-value="filters.priority"
+          @update:model-value="set('priority', $event)"
+        />
       </div>
       <div class="field">
         <label for="filter-start">Период с (Самара)</label>

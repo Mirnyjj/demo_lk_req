@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from django.test import Client, override_settings
+from django.test import override_settings
 from django.utils import timezone
 
 
@@ -39,7 +39,11 @@ def test_report_limit_is_enforced_while_broker_is_down_and_replay_keeps_original
     with override_settings(REPORT_SESSION_LIMIT=1, REDIS_URL="redis://127.0.0.1:1/0"):
         client, status_url = send_report(demo[0], "accepted")
         csrf = client.get("/api/v1/public/session").json()["csrf_token"]
-        payload = {"building_id": demo[0].pk, "description": "Батареи холодные"}
+        payload = {
+            "building_id": demo[0].pk,
+            "description": "Батареи холодные",
+            "service": "HEATING",
+        }
         url = "/api/v1/public/reports"
         limited = client.post(
             url,
@@ -109,12 +113,15 @@ def test_five_execution_failures_stop_automatic_reconcile_and_reprocess_gets_new
 def test_status_link_expires_at_fixed_boundary(demo, send_report, monkeypatch):
     from reports.models import Report
 
-    _, status_url = send_report(demo[0], "expiry")
+    client, status_url = send_report(demo[0], "expiry")
     report = Report.objects.get()
+    session = client.session
+    session.set_expiry(report.expires_at + timedelta(days=1))
+    session.save()
     route = "/api/v1/public" + status_url.replace("/report/", "/reports/") + "/status"
     monkeypatch.setattr(
         timezone, "now", lambda: report.expires_at - timedelta(microseconds=1)
     )
-    assert Client().get(route).status_code == 200
+    assert client.get(route).status_code == 200
     monkeypatch.setattr(timezone, "now", lambda: report.expires_at)
-    assert Client().get(route).status_code == 404
+    assert client.get(route).status_code == 404

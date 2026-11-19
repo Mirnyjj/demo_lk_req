@@ -1,53 +1,60 @@
-.portal-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: #dceee9;
-}
-.portal-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: 460px;
-  height: 460px;
-  right: clamp(-220px, 7vw, 170px);
-  top: -95px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 26px, #bedbd3 27px 28px);
-  opacity: 0.8;
-}
-.hero-content {
-  max-width: 1100px;
-  padding-block: clamp(2.7rem, 7vw, 5.2rem);
-}
-.hero-content h1 {
-  color: var(--deep);
-  font-size: clamp(2.7rem, 7vw, 5.05rem);
-  letter-spacing: -0.06em;
-}
-.hero-content p {
-  max-width: 29rem;
-  margin-top: 0.9rem;
-  color: #315c58;
-  font-size: clamp(1rem, 2vw, 1.2rem);
-}
 .portal-grid {
-  max-width: 1100px;
+  max-width: 1200px;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: start;
-  gap: 1.15rem;
+  gap: 1.5rem;
 }
-.report-form h2,
-.area-status h2 {
-  margin-bottom: 1.2rem;
+.report-form {
+  border-top: 4px solid var(--orange);
 }
-.area-status {
-  border-top: 4px solid #9ac6bc;
+.report-form h2 {
+  margin-bottom: 0.6rem;
+}
+.form-intro {
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+.report-form .button.primary {
+  min-height: 48px;
+  padding-inline: 1.6rem;
 }
 .area-status .address-label {
-  font-weight: 700;
-  margin-bottom: 0.3rem;
+  font-weight: 650;
+  margin-block: 1rem;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.section-title h2 {
+  font-size: 1.3rem;
+}
+.status-symbol {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff0e6;
+  color: var(--accent);
+  font-size: 1.6rem;
+}
+.address-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.8rem;
+  padding-block: 1.7rem 0.5rem;
+}
+.address-empty svg {
+  width: 130px;
+  color: #bdc2ca;
+}
+.address-empty p {
+  max-width: 30ch;
+  font-size: 0.93rem;
 }
 .field-footer {
   display: flex;
@@ -62,58 +69,9 @@
 .report-form .notice .actions {
   margin-top: 0.7rem;
 }
-.work-status {
-  display: grid;
-  gap: 0.8rem;
-}
-.area-status .work-status {
-  margin-top: 0.8rem;
-}
-.work-entry {
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.work-entry p {
-  margin: 0.45rem 0;
-  font-weight: 600;
-}
-.work-entry dl {
-  display: grid;
-  gap: 0.4rem;
-}
-.work-entry dl div {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.6rem;
-  font-size: 0.86rem;
-}
-.work-entry dt {
-  color: var(--muted);
-}
-.work-entry dd {
-  margin: 0;
-  font-weight: 650;
-}
-.status-page h1 {
-  margin-bottom: 1.25rem;
-}
-.status-banner {
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  padding-bottom: 0.5rem;
-}
-.status-actions {
-  margin-block: 0.9rem 0.45rem;
-}
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .portal-grid {
     grid-template-columns: 1fr;
-  }
-  .portal-hero::before {
-    top: -145px;
-    right: -250px;
+    gap: 1rem;
   }
 }

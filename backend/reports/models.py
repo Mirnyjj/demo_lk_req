@@ -31,11 +31,17 @@ class Report(models.Model):
     class Symptom(models.TextChoices):
         HEATING = "HELP_HEATING"
         HOT_WATER = "HELP_HOT_WATER"
+        POWER = "HELP_POWER"
+        COLD_WATER = "HELP_COLD_WATER"
+        WASTEWATER = "HELP_WASTEWATER"
         UNKNOWN = "UNKNOWN"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     building = models.ForeignKey("catalog.Building", on_delete=models.PROTECT)
     reporter_session = models.ForeignKey(ReporterSession, on_delete=models.PROTECT)
+    owner = models.ForeignKey(
+        "residents.ResidentProfile", on_delete=models.PROTECT, null=True
+    )
     description = models.CharField(max_length=500, blank=True, default="")
     explicit_service = models.CharField(
         max_length=10, choices=Service.choices, null=True

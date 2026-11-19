@@ -55,3 +55,28 @@ it('отбрасывает поздние подсказки и выбирает
   expect(view.emitted()['update:modelValue']).toContainEqual([spruce])
   expect(screen.queryByRole('listbox')).toBeNull()
 })
+
+it('получает координаты внешнего адреса после выбора подсказки', async () => {
+  vi.useFakeTimers()
+  const calls: { url: string; options: RequestInit }[] = []
+  const house = { ...beacons, coordinates: [50.6, 53.4] }
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    calls.push({ url, options })
+    if (url.endsWith('/resolve')) return Response.json(house)
+    if (url.endsWith('/session')) return Response.json({ csrf_token: 'csrf' })
+    return Response.json([{ id: null, suggestion: 'signed.suggestion', label: house.label, district: '' }])
+  })
+
+  const view = render(AddressSearch, { props: { modelValue: null } })
+  await fireEvent.update(screen.getByRole('combobox'), 'Маячная 8')
+  await vi.advanceTimersByTimeAsync(250)
+  expect(calls.some(({ url }) => url.endsWith('/resolve'))).toBe(false)
+
+  await fireEvent.click(screen.getByRole('option'))
+  await vi.advanceTimersByTimeAsync(0)
+  const resolution = calls.find(({ url }) => url.endsWith('/resolve'))?.options
+  expect(resolution?.method).toBe('POST')
+  expect(new Headers(resolution?.headers).get('X-CSRFToken')).toBe('csrf')
+  expect(JSON.parse(resolution?.body as string)).toEqual({ suggestion: 'signed.suggestion' })
+  expect(view.emitted()['update:modelValue']).toContainEqual([house])
+})

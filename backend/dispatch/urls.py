@@ -2,6 +2,7 @@ from django.urls import path
 
 from repairs.api import RepairDetailView, RepairListView, ReprocessRepairView
 
+from .building_api import BuildingsView
 from .map_api import CatalogView, MapView
 from .views import (
     ClaimView,
@@ -20,6 +21,7 @@ from .views import (
 urlpatterns = [
     path("map", MapView.as_view(), name="dispatch-map"),
     path("catalog", CatalogView.as_view(), name="dispatch-catalog"),
+    path("buildings", BuildingsView.as_view(), name="dispatch-buildings"),
     path("reports", ReportListView.as_view(), name="dispatch-reports"),
     path(
         "reports/<uuid:report_id>", ReportDetailView.as_view(), name="dispatch-report"

@@ -55,8 +55,8 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   }
 }
 
-export async function csrfToken(): Promise<string> {
-  return (await request<{ csrf_token: string }>('/public/session')).csrf_token
+export async function csrfToken(signal?: AbortSignal): Promise<string> {
+  return (await request<{ csrf_token: string }>('/public/session', { signal })).csrf_token
 }
 
 export function errorMessage(error: unknown): string {
