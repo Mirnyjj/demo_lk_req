@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
-import { getDetail, operate } from '../src/shared/dispatchApi'
-import { useAction } from '../src/features/dispatch/useAction'
+import { getDetail, operate } from '../src/shared/api/dispatch'
+import { useAction } from '../src/features/dispatch-actions/model/useAction'
 
 afterEach(() => vi.unstubAllGlobals())
 

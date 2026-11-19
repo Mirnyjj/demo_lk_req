@@ -1,8 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
-import { useQueue } from '../src/features/dispatch/useQueue'
-import type { Repair, View } from '../src/shared/dispatchTypes'
+import { useQueue } from '../src/widgets/dispatch-workspace/model/useQueue'
+import type { Repair, View } from '../src/shared/api/contracts/dispatch'
 
 it('не подставляет строку из прежнего фильтра при устаревшем ответе', async () => {
   setActivePinia(createPinia())

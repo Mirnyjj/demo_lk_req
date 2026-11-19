@@ -12,28 +12,46 @@ from .models import Building, BuildingService, ServiceZone, normalize_address
 from .selectors import address_data
 
 
-@transaction.atomic
-def register_building(data, actor):
-    lock_buckets()
-    zone = (
+def address_zone(data, point):
+    zones = (
         ServiceZone.objects.select_for_update(of=("self",), no_key=True)
         .select_related("district")
-        .filter(pk=data["zone_id"], district_id=data["district_id"])
-        .first()
+        .filter(district_id=data["district_id"])
+        .order_by("pk")
     )
-    if zone is None or normalize_address(zone.district.city) != normalize_address(
-        data["city"]
+    explicit = data.get("zone_id")
+    if explicit is not None:
+        zones = zones.filter(pk=explicit)
+    candidates = list(zones)
+    if (explicit is not None and not candidates) or (
+        candidates
+        and normalize_address(candidates[0].district.city)
+        != normalize_address(data["city"])
     ):
         raise ApiFailure(
             "INVALID_ADDRESS_ZONE",
             message="Зона должна принадлежать указанному району и городу.",
         )
-    point = Point(data["longitude"], data["latitude"])
-    if not shape(zone.geometry).covers(point):
+    covered = [zone for zone in candidates if shape(zone.geometry).covers(point)]
+    if not covered:
         raise ApiFailure(
             "ADDRESS_OUTSIDE_ZONE",
-            message="Координаты дома находятся вне выбранной зоны.",
+            message="Для координат дома не найдена зона обслуживания в выбранном районе.",
         )
+    if len(covered) > 1:
+        raise ApiFailure(
+            "AMBIGUOUS_ADDRESS_ZONE",
+            409,
+            "Дом попадает в несколько зон. Уточните координаты или настройки зон обслуживания.",
+        )
+    return covered[0]
+
+
+@transaction.atomic
+def register_building(data, actor):
+    lock_buckets()
+    point = Point(data["longitude"], data["latitude"])
+    zone = address_zone(data, point)
     street, number, block = data["street"], data["number"], data["block"]
     normalized = normalize_address(f"{zone.district.city} {street} {number} {block}")
     building, created = Building.objects.select_for_update(no_key=True).get_or_create(

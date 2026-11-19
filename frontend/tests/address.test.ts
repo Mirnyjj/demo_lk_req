@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { afterEach, expect, it, vi } from 'vitest'
-import AddressSearch from '../src/features/address/AddressSearch.vue'
+import AddressSearch from '../src/entities/address/ui/AddressSearch.vue'
 
 const beacons = {
   id: 7,

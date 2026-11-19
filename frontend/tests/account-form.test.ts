@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useResidentForm } from '../src/features/resident/useResidentForm'
-import type { ResidentProfile } from '../src/shared/accountApi'
-import type { Service } from '../src/shared/publicApi'
+import { useResidentForm } from '../src/features/report-submission/model/useResidentForm'
+import type { ResidentProfile } from '../src/shared/api/account'
+import type { Service } from '../src/shared/api/public'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 afterEach(() => {

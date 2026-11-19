@@ -1,9 +1,9 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/vue'
 import { afterEach, expect, it, vi } from 'vitest'
-import AddressMap from '../src/features/address/AddressMap.vue'
-import { loadYandexMaps } from '../src/shared/yandexMap'
+import AddressMap from '../src/entities/address/ui/AddressMap.vue'
+import { loadYandexMaps } from '../src/shared/lib/yandex-map/loader'
 
-vi.mock(import('../src/shared/yandexMap'), async (original) => ({
+vi.mock(import('../src/shared/lib/yandex-map/loader'), async (original) => ({
   ...(await original()),
   loadYandexMaps: vi.fn(),
 }))

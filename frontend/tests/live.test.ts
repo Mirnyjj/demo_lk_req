@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { rememberVersion, shouldRefresh } from '../src/features/dispatch/liveEvents'
-import { isNewerStatus } from '../src/features/resident/statusOrder'
+import { rememberVersion, shouldRefresh } from '../src/entities/dispatch-record/model/liveEvents'
+import { isNewerStatus } from '../src/entities/service/lib/statusOrder'
 
 it('игнорирует доставленное дважды событие и версии из уже известного состояния', () => {
   const versions = new Map<string, number>()

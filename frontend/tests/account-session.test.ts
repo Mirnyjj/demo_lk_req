@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useResidentAccount } from '../src/features/account/useResidentAccount'
+import { useStaff } from '../src/entities/session/model/useStaff'
+import { useResidentAccount } from '../src/entities/session/model/useResidentAccount'
 
 const profile = {
   id: 7,
@@ -45,4 +46,21 @@ it('не сохраняет профиль при отказе авториза�
   expect(await account.signIn('resident', 'wrong')).toBe(false)
   expect(account.profile).toBeNull()
   expect(account.error).not.toBe('')
+})
+
+it.each(['login', 'logout'])('очищает профиль жителя при %s в диспетчерской', async (operation) => {
+  const staff = { id: 2, username: 'dispatcher', name: 'Диспетчер', role: 'DISPATCHER' as const }
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/public/session')) return Response.json({ csrf_token: 'csrf' })
+    if (url.endsWith('/session/login')) return Response.json(staff)
+    if (url.endsWith('/session/logout')) return new Response(null, { status: 204 })
+    return Response.json({}, { status: 404 })
+  })
+  const account = useResidentAccount()
+  account.profile = { ...profile, services: ['HEATING'], available_services: ['HEATING'], address: null }
+  const session = useStaff()
+  session.staff = staff
+  if (operation === 'login') await session.signIn('dispatcher', 'test-password')
+  else await session.signOut()
+  expect(account.profile).toBeNull()
 })
