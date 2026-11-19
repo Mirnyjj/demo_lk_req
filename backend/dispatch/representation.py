@@ -21,7 +21,7 @@ class AuditRecord(serializers.ModelSerializer):
 class MembershipRecord(serializers.ModelSerializer):
     report_id = serializers.UUIDField()
     incident_id = serializers.UUIDField()
-    original_zone_id = serializers.IntegerField()
+    original_building_id = serializers.IntegerField()
     building_id = serializers.IntegerField(source="report.building_id")
     address = serializers.CharField(source="report.building.label")
     received_at = serializers.DateTimeField(source="report.received_at")
@@ -33,7 +33,7 @@ class MembershipRecord(serializers.ModelSerializer):
             "incident_id",
             "building_id",
             "address",
-            "original_zone_id",
+            "original_building_id",
             "received_at",
             "linked_at",
             "ended_at",
@@ -66,8 +66,6 @@ def membership_history(entity):
 
 class ReportRecord(serializers.ModelSerializer):
     building_id = serializers.IntegerField()
-    zone_id = serializers.IntegerField(allow_null=True)
-    zone = serializers.CharField(source="zone.code", allow_null=True)
     address = serializers.CharField(source="building.label")
     matched_repair_id = serializers.UUIDField(allow_null=True)
     completed_repair_id = serializers.UUIDField(allow_null=True)
@@ -79,8 +77,6 @@ class ReportRecord(serializers.ModelSerializer):
             "id",
             "building_id",
             "address",
-            "zone_id",
-            "zone",
             "description",
             "explicit_service",
             "service",

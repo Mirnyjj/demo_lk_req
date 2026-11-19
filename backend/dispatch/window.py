@@ -5,14 +5,14 @@ from events.service import heartbeat, notify
 from reports.models import Report
 
 from .aggregates import update_incident
-from .locking import lock_buckets
+from .locking import lock_dispatch
 from .models import OPEN_STATES, Incident
 from .votes import lower_bound
 
 
 @transaction.atomic
 def evaluate_windows(*, now=None):
-    lock_buckets()
+    lock_dispatch()
     now = now or timezone.now()
     incidents = list(
         Incident.objects.select_for_update()

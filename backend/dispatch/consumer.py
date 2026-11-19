@@ -22,9 +22,14 @@ def staff_has_access(session_key):
 
 
 class DispatchConsumer(AsyncJsonWebsocketConsumer):
-    async def connect(self):
+    async def _require_access(self):
         if not await staff_has_access(self.scope["session"].session_key):
             await self.close(code=4403)
+            return False
+        return True
+
+    async def connect(self):
+        if not await self._require_access():
             return
         await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
         self.subscribed = True
@@ -37,9 +42,13 @@ class DispatchConsumer(AsyncJsonWebsocketConsumer):
             logger.info("dispatch_websocket action=disconnect code=%s", close_code)
 
     async def entity_changed(self, event):
-        if not await staff_has_access(self.scope["session"].session_key):
-            await self.close(code=4403)
+        if not await self._require_access():
             return
         # Refresh the expiry for long-lived dispatch screens.
         await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
         await self.send_json(event["payload"])
+
+    async def receive_json(self, content, **kwargs):
+        if content == {"type": "ping"} and await self._require_access():
+            await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
+            await self.send_json({"type": "pong"})

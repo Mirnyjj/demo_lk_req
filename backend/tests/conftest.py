@@ -11,17 +11,9 @@ def isolate_broker(settings):
 
 @pytest.fixture
 def demo(db):
-    from catalog.models import Building, BuildingService, District, ServiceZone
+    from catalog.models import Building, BuildingService, District
 
     district = District.objects.create(city="Теплогород", name="Северный")
-    zone = ServiceZone.objects.create(
-        district=district,
-        code="С-1",
-        geometry={
-            "type": "Polygon",
-            "coordinates": [[[50, 53], [51, 53], [51, 54], [50, 54], [50, 53]]],
-        },
-    )
     houses = [
         Building.objects.create(
             district=district,
@@ -34,7 +26,7 @@ def demo(db):
     ]
     for house in houses:
         for service in ("HEATING", "HOT_WATER"):
-            BuildingService.objects.create(building=house, zone=zone, service=service)
+            BuildingService.objects.create(building=house, service=service)
     return houses
 
 

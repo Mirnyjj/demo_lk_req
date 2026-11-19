@@ -4,7 +4,7 @@ from config.errors import ApiFailure
 from events.service import audit, notify
 from reports.models import Report
 
-from .models import OPEN_STATES, Incident, IncidentState
+from .models import OPEN_STATES, Incident, IncidentBucket, IncidentState
 
 
 def get_locked(incident_id):
@@ -37,6 +37,7 @@ def finish_change(incident, fields, action, before, after, actor, now, reason=""
 
 
 def resolve_incident(incident, reason, actor, now):
+    IncidentBucket.objects.filter(incident=incident).update(incident=None)
     memberships = incident.memberships.filter(ended_at__isnull=True)
     reports = list(
         Report.objects.select_for_update()

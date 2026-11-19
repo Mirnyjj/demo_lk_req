@@ -41,14 +41,11 @@ def not_found(request, exception):
 
 
 def request_tracking(get_response):
-    from events.service import fast_http_delivery
-
     def middleware(request):
         request.request_id = uuid.uuid4().hex
         started = time.monotonic()
         try:
-            with fast_http_delivery():
-                response = get_response(request)
+            response = get_response(request)
         except DatabaseError:
             logger.exception("database_error request_id=%s", request.request_id)
             response = JsonResponse(

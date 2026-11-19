@@ -29,14 +29,11 @@ def select_votes(reports):
     return len(latest), sorted({report.building_id for report in latest.values()})
 
 
-def meets_threshold(votes, buildings):
-    return (
-        votes >= settings.CLUSTER_MIN_VOTES
-        and len(buildings) >= settings.CLUSTER_MIN_HOUSES
-    )
+def meets_threshold(votes):
+    return votes >= settings.CLUSTER_MIN_VOTES
 
 
-def eligible_unlinked(zone_id, service, now):
+def eligible_unlinked(building_id, service, now):
     linked = IncidentMembership.objects.filter(ended_at__isnull=True).values(
         "report_id"
     )
@@ -47,7 +44,7 @@ def eligible_unlinked(zone_id, service, now):
     )
     return (
         Report.objects.filter(
-            zone_id=zone_id,
+            building_id=building_id,
             service=service,
             state=Report.State.WAITING_CLUSTER,
             cluster_excluded_reason__isnull=True,

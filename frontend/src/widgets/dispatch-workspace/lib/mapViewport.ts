@@ -1,9 +1,9 @@
 import L from 'leaflet'
-import type { Bbox, MapData } from '@/shared/api'
-import { drawLayers, type MapItem } from './mapLayers'
+import type { Bbox, HeatmapFeature } from '@/shared/api'
+import { createHeatmap } from './heatmap'
 
 export type MapViewport = {
-  draw(data: MapData, select: (item: MapItem) => void): MapItem[]
+  draw(features: HeatmapFeature[]): void
   clear(): void
   fit(bbox: Bbox): void
   zoomBy(delta: number): void
@@ -30,7 +30,10 @@ export function createLocalViewport(
     [-85, -180],
     [85, 180],
   ])
-  let group: L.LayerGroup | undefined
+  const heatmap = createHeatmap(element, ([longitude, latitude]) => {
+    const { x, y } = map.latLngToContainerPoint([latitude, longitude])
+    return [x, y]
+  })
   function updateBounds() {
     const extent = map.getBounds()
     if (extent?.isValid()) {
@@ -47,26 +50,20 @@ export function createLocalViewport(
     )
     updateBounds()
   }
-  map.on('moveend', updateBounds)
+  map.on('move', heatmap.redraw).on('moveend', updateBounds)
   fit(initialBounds)
   const resize = new ResizeObserver(() => map.invalidateSize())
   resize.observe(element)
   return {
-    draw(data, select) {
-      group?.remove()
-      const drawn = drawLayers(map, data, select)
-      group = drawn.group
-      return drawn.items
-    },
-    clear: () => {
-      group?.remove()
-    },
+    draw: heatmap.draw,
+    clear: heatmap.clear,
     fit,
     zoomBy: (delta) => {
       map.setZoom(map.getZoom() + delta)
     },
     destroy() {
       resize.disconnect()
+      heatmap.destroy()
       map.remove()
     },
   }

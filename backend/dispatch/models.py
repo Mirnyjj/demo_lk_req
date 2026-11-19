@@ -25,20 +25,21 @@ class Priority(models.TextChoices):
 
 
 class IncidentBucket(models.Model):
-    zone = models.ForeignKey("catalog.ServiceZone", on_delete=models.PROTECT)
+    building = models.ForeignKey("catalog.Building", on_delete=models.PROTECT)
     service = models.CharField(max_length=10, choices=Service.choices)
+    incident = models.ForeignKey("Incident", on_delete=models.PROTECT, null=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["zone", "service"], name="unique_incident_bucket"
+                fields=["building", "service"], name="unique_incident_bucket"
             )
         ]
 
 
 class Incident(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    zone = models.ForeignKey("catalog.ServiceZone", on_delete=models.PROTECT)
+    building = models.ForeignKey("catalog.Building", on_delete=models.PROTECT)
     service = models.CharField(max_length=10, choices=Service.choices)
     state = models.CharField(
         max_length=16, choices=IncidentState.choices, default=IncidentState.OPEN
@@ -84,13 +85,6 @@ class Incident(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["zone", "service"],
-                condition=Q(state__in=OPEN_STATES),
-                name="unique_open_incident",
-            )
-        ]
         indexes = [
             models.Index(fields=["state", "effective_priority", "first_received_at"])
         ]
@@ -103,7 +97,7 @@ class IncidentMembership(models.Model):
     incident = models.ForeignKey(
         Incident, on_delete=models.PROTECT, related_name="memberships"
     )
-    original_zone = models.ForeignKey("catalog.ServiceZone", on_delete=models.PROTECT)
+    original_building = models.ForeignKey("catalog.Building", on_delete=models.PROTECT)
     linked_at = models.DateTimeField(default=timezone.now)
     linked_reason = models.CharField(max_length=40, default="GROUPED")
     ended_at = models.DateTimeField(null=True)
@@ -117,4 +111,4 @@ class IncidentMembership(models.Model):
                 name="one_current_incident",
             )
         ]
-        indexes = [models.Index(fields=["incident", "ended_at", "original_zone"])]
+        indexes = [models.Index(fields=["incident", "ended_at", "original_building"])]

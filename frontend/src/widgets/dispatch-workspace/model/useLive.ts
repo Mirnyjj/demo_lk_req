@@ -1,92 +1,109 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { shouldRefresh, type LiveEvent } from '@/entities/dispatch-record'
+import { shouldRefresh } from '@/entities/dispatch-record'
+import { createLiveHeartbeat } from '../lib/liveHeartbeat'
+import { readLiveMessage } from '../lib/liveMessages'
 
-function parseEvent(data: string): LiveEvent | null {
-  try {
-    const event = JSON.parse(data)
-    const entity = String(event?.entity_type).toLowerCase()
-    if (
-      typeof event?.event_id !== 'string' ||
-      typeof event.entity_id !== 'string' ||
-      !Number.isInteger(event.version) ||
-      !['incident', 'report', 'repair'].includes(entity)
-    )
-      return null
-    return { ...event, entity_type: entity }
-  } catch {
-    return null
-  }
-}
-
-export function useLive(refresh: () => void, versions: Map<string, number>) {
+export function useLive(refresh: () => void, versions: Map<string, number>, invalidateCatalog?: () => void) {
   const connected = ref(false)
   let socket: WebSocket | undefined
+  let heartbeat: ReturnType<typeof createLiveHeartbeat> | undefined
   let reconnect: ReturnType<typeof setTimeout>
-  let poll: ReturnType<typeof setInterval>
+  let poll: ReturnType<typeof setInterval> | undefined
   let queuedRefresh: ReturnType<typeof setTimeout> | undefined
   let stopped = false
   let reconnectDelay = 1000
   const seen = new Set<string>()
 
+  function resync() {
+    invalidateCatalog?.()
+    refresh()
+  }
+
   function visibleRefresh() {
-    if (document.visibilityState === 'visible') refresh()
+    if (document.visibilityState === 'visible') resync()
   }
 
   function schedulePoll() {
-    clearInterval(poll)
-    poll = setInterval(visibleRefresh, connected.value ? 30_000 : 15_000)
+    if (connected.value) {
+      clearInterval(poll)
+      poll = undefined
+    } else if (!poll) poll = setInterval(visibleRefresh, 15_000)
+  }
+
+  function disconnect() {
+    const previous = socket
+    socket = undefined
+    heartbeat?.stop()
+    heartbeat = undefined
+    previous?.close()
   }
 
   function connectionLost() {
-    if (connected.value) {
-      connected.value = false
-      schedulePoll()
-      refresh()
-    }
+    const wasConnected = connected.value
+    disconnect()
+    connected.value = false
+    schedulePoll()
+    if (wasConnected) resync()
+    clearTimeout(reconnect)
     reconnect = setTimeout(connect, reconnectDelay)
     reconnectDelay = Math.min(reconnectDelay * 2, 30_000)
   }
 
   function connect() {
     if (stopped) return
+    clearTimeout(reconnect)
+    disconnect()
+    connected.value = false
+    schedulePoll()
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     try {
-      socket = new WebSocket(`${protocol}//${location.host}/ws/dispatch/`)
-      socket.addEventListener('open', () => {
-        if (stopped) return
+      const current = new WebSocket(`${protocol}//${location.host}/ws/dispatch/`)
+      socket = current
+      const lost = () => {
+        if (!stopped && socket === current) connectionLost()
+      }
+      const keepalive = createLiveHeartbeat(current, lost)
+      heartbeat = keepalive
+      current.addEventListener('open', () => {
+        if (stopped || socket !== current) return
         connected.value = true
         reconnectDelay = 1000
         schedulePoll()
-        refresh()
+        keepalive.start()
+        resync()
       })
-      socket.addEventListener('message', ({ data }) => {
-        const event = typeof data === 'string' ? parseEvent(data) : null
-        if (!event || !shouldRefresh(event, versions, seen) || queuedRefresh) return
+      current.addEventListener('message', ({ data }) => {
+        if (stopped || socket !== current) return
+        const event = readLiveMessage(data)
+        if (event === 'pong') return keepalive.acknowledge()
+        if (!event || !shouldRefresh(event, versions, seen)) return
+        if (event.entity_type === 'catalog') invalidateCatalog?.()
+        if (queuedRefresh) return
         queuedRefresh = setTimeout(() => {
           queuedRefresh = undefined
           refresh()
         }, 100)
       })
-      socket.addEventListener('close', () => {
-        if (!stopped) connectionLost()
-      })
+      current.addEventListener('close', lost)
+      current.addEventListener('error', lost)
     } catch {
       connectionLost()
     }
   }
 
   onMounted(() => {
-    schedulePoll()
     connect()
     document.addEventListener('visibilitychange', visibleRefresh)
+    window.addEventListener('online', connect)
   })
   onBeforeUnmount(() => {
     stopped = true
     clearTimeout(reconnect)
     clearTimeout(queuedRefresh)
     clearInterval(poll)
-    socket?.close()
+    disconnect()
     document.removeEventListener('visibilitychange', visibleRefresh)
+    window.removeEventListener('online', connect)
   })
   return connected
 }

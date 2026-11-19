@@ -1,14 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { afterEach, expect, it, vi } from 'vitest'
+import { defineComponent, nextTick, ref } from 'vue'
+import type { Address } from '../src/shared/api'
 import AddressSearch from '../src/entities/address/ui/AddressSearch.vue'
 
-const beacons = {
+const beacons: Address = {
   id: 7,
   label: 'Теплоград, Маячная, 8',
   district: 'Северный',
   services: ['HEATING'],
 }
-const spruce = {
+const spruce: Address = {
   id: 8,
   label: 'Теплоград, Еловая, 4',
   district: 'Северный',
@@ -19,6 +21,26 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('очищает внешний сброс выбора и сохраняет новый поисковый запрос', async () => {
+  const selected = ref<Address | null>(beacons)
+  render(
+    defineComponent({
+      components: { AddressSearch },
+      setup: () => ({ selected }),
+      template: '<AddressSearch v-model="selected" />',
+    }),
+  )
+  const input = screen.getByRole('combobox')
+  await fireEvent.update(input, 'Ел')
+  expect(input).toHaveProperty('value', 'Ел')
+  selected.value = spruce
+  await nextTick()
+  expect(input).toHaveProperty('value', spruce.label)
+  selected.value = null
+  await nextTick()
+  expect(input).toHaveProperty('value', '')
 })
 
 it('отбрасывает поздние подсказки и выбирает текущий адрес клавиатурой', async () => {

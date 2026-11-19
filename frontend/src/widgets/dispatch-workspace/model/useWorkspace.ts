@@ -2,7 +2,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getCatalog, type Catalog, type Repair, type View } from '@/shared/api'
 
 import { rememberVersion } from '@/entities/dispatch-record'
-import type { MapItem } from '../lib/mapLayers'
 import { useDetail, type Selection } from './useDetail'
 import { useLive } from './useLive'
 import { useQueue, type Row } from './useQueue'
@@ -17,7 +16,9 @@ export function useWorkspace() {
   }
 
   const versions = new Map<string, number>()
-  const connected = useLive(refresh, versions)
+  const connected = useLive(refresh, versions, () => {
+    catalogStale = true
+  })
   const queue = useQueue(view, revision, versions)
   const selection = ref<Selection | null>(null)
   const creating = ref(false)
@@ -28,16 +29,26 @@ export function useWorkspace() {
   const catalog = ref<Catalog | null>(null)
   const catalogError = ref('')
   let catalogRequest: AbortController | undefined
+  let catalogStale = true
+
+  function buildingSaved() {
+    catalogRequest?.abort()
+    catalogStale = true
+    refresh()
+  }
 
   watch(
     revision,
     async () => {
-      if (catalog.value) return
+      if (!catalogStale) return
       catalogRequest?.abort()
       const controller = new AbortController()
       catalogRequest = controller
       try {
-        catalog.value = await getCatalog(controller.signal)
+        const next = await getCatalog(controller.signal)
+        if (controller.signal.aborted) return
+        catalog.value = next
+        catalogStale = false
         catalogError.value = ''
       } catch (cause) {
         if (!controller.signal.aborted) catalogError.value = staff.handleError(cause)
@@ -57,9 +68,6 @@ export function useWorkspace() {
   }
   function openRow(row: Row) {
     select(view.value, row.id)
-  }
-  function openMap(item: MapItem) {
-    if (item.id && item.type) select(item.type, item.id)
   }
   function repairSaved(repair: Repair) {
     if (creating.value) select('repairs', repair.id)
@@ -94,9 +102,9 @@ export function useWorkspace() {
     detailError,
     catalog,
     catalogError,
+    buildingSaved,
     select,
     openRow,
-    openMap,
     repairSaved,
     close,
     toggle,

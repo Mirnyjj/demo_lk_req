@@ -21,7 +21,10 @@ def require_building_service(profile, building_id, service):
     if building_id != profile.building_id:
         raise ApiFailure("RESIDENT_ADDRESS_REQUIRED", 403, "Выберите адрес из профиля.")
     if not profile.building.services.exists():
-        raise ApiFailure("ADDRESS_NOT_SERVED", message="Адрес вне зоны обслуживания.")
+        raise ApiFailure(
+            "ADDRESS_NOT_SERVED",
+            message="Адрес отсутствует в списке обслуживаемых домов.",
+        )
     if (
         service not in profile.services
         or not profile.building.services.filter(service=service).exists()

@@ -1,7 +1,5 @@
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from contextvars import ContextVar
 from threading import Lock
 from uuid import UUID
 
@@ -13,38 +11,46 @@ from .models import AuditEvent, OutboxEvent, QueueHeartbeat
 
 logger = logging.getLogger("heat.outbox")
 _delivery_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="outbox")
-_delivery_active = Lock()
-_http_delivery = ContextVar("heat_http_delivery", default=False)
+_delivery_lock = Lock()
+_delivery_active = False
+_delivery_requested = False
 
 
-@contextmanager
-def fast_http_delivery():
-    token = _http_delivery.set(True)
-    try:
-        yield
-    finally:
-        _http_delivery.reset(token)
-
-
-def _after_commit():
+def _deliver_ready():
     from .delivery import deliver_outbox
 
     close_old_connections()
     try:
-        deliver_outbox()
-    except Exception:
-        logger.exception("outbox_delivery_failed")
+        deliver_outbox(drain=True)
     finally:
         close_old_connections()
-        _delivery_active.release()
+
+
+def _after_commit():
+    global _delivery_active, _delivery_requested
+    while True:
+        with _delivery_lock:
+            if not _delivery_requested:
+                _delivery_active = False
+                return
+            _delivery_requested = False
+        try:
+            _deliver_ready()
+        except Exception:
+            logger.exception("outbox_delivery_failed")
 
 
 def _schedule_delivery():
-    if _delivery_active.acquire(blocking=False):
+    global _delivery_active, _delivery_requested
+    with _delivery_lock:
+        _delivery_requested = True
+        if _delivery_active:
+            return
+        _delivery_active = True
         try:
             _delivery_pool.submit(_after_commit)
         except RuntimeError:
-            _delivery_active.release()
+            _delivery_active = False
             raise
 
 
@@ -61,7 +67,7 @@ def enqueue(kind, entity_type, entity_id, revision, now=None):
             "next_attempt_at": now,
         },
     )
-    if created and settings.OUTBOX_FAST_DELIVERY and _http_delivery.get():
+    if created and settings.OUTBOX_FAST_DELIVERY:
         transaction.on_commit(_schedule_delivery, robust=True)
     return event
 
@@ -84,7 +90,7 @@ def audit(
     now=None,
 ):
     entity_id = UUID(int=entity.pk) if isinstance(entity.pk, int) else entity.pk
-    AuditEvent.objects.create(
+    return AuditEvent.objects.create(
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,

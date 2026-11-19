@@ -1,4 +1,4 @@
-export type EntityType = 'incident' | 'report' | 'repair'
+export type EntityType = 'incident' | 'report' | 'repair' | 'repair_processing' | 'catalog'
 
 export type LiveEvent = {
   event_id: string

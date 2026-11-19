@@ -16,7 +16,7 @@ const staff = useStaff()
     </div>
     <div class="actions">
       <span class="connection" :class="{ online: connected }">{{
-        connected ? 'Подключено' : 'Опрос каждые 15 с'
+        connected ? 'Обновляется автоматически' : 'Восстанавливаем соединение…'
       }}</span>
       <button class="button secondary" type="button" :disabled="staff.loading" @click="staff.signOut">
         Выйти

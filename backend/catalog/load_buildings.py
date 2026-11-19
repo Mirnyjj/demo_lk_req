@@ -1,5 +1,4 @@
 from django.core.management import CommandError
-from shapely.geometry import shape
 
 from .choices import Service
 from .models import Building, BuildingService, normalize_address
@@ -7,7 +6,7 @@ from .models import Building, BuildingService, normalize_address
 LOAD_STREET = "Нагрузочная"
 
 
-def add_load_buildings(zones, count):
+def add_load_buildings(anchor_houses, count):
     current = Building.objects.count()
     if current > count:
         raise CommandError(
@@ -15,9 +14,6 @@ def add_load_buildings(zones, count):
         )
     if current == count:
         return
-    point_by_zone = {
-        zone.pk: shape(zone.geometry).representative_point() for zone in zones
-    }
     next_number = 1 + max(
         (
             int(value)
@@ -30,28 +26,25 @@ def add_load_buildings(zones, count):
     )
     buildings = []
     for index in range(count - current):
-        zone = zones[index % len(zones)]
-        point = point_by_zone[zone.pk]
+        anchor = anchor_houses[index % len(anchor_houses)]
         number = str(next_number + index)
         buildings.append(
             Building(
-                district=zone.district,
+                district=anchor.district,
                 street=LOAD_STREET,
                 number=number,
-                longitude=point.x,
-                latitude=point.y,
+                longitude=anchor.longitude,
+                latitude=anchor.latitude,
                 normalized_address=normalize_address(
-                    f"{zone.district.city} {LOAD_STREET} {number}"
+                    f"{anchor.district.city} {LOAD_STREET} {number}"
                 ),
             )
         )
     Building.objects.bulk_create(buildings, batch_size=500)
     BuildingService.objects.bulk_create(
         [
-            BuildingService(
-                building=house, service=service, zone=zones[index % len(zones)]
-            )
-            for index, house in enumerate(buildings)
+            BuildingService(building=house, service=service)
+            for house in buildings
             for service in Service.values
         ],
         batch_size=500,

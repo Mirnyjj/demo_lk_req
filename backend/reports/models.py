@@ -47,7 +47,6 @@ class Report(models.Model):
         max_length=10, choices=Service.choices, null=True
     )
     service = models.CharField(max_length=10, choices=Service.choices, null=True)
-    zone = models.ForeignKey("catalog.ServiceZone", on_delete=models.PROTECT, null=True)
     symptom = models.CharField(
         max_length=20, choices=Symptom.choices, default=Symptom.UNKNOWN
     )
@@ -81,7 +80,6 @@ class Report(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=["zone", "service", "received_at"]),
             models.Index(fields=["building", "service", "received_at"]),
             models.Index(fields=["reporter_session", "received_at"]),
             models.Index(fields=["state", "received_at"]),

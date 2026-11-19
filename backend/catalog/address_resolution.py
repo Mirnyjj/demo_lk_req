@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
 from django.core import signing
-from shapely.geometry import Point
 
 from .address_coverage import AddressUnresolved, save_house
 from .dadata import AddressProviderUnavailable
@@ -107,7 +106,7 @@ def search_with_provider(query, provider):
     return local
 
 
-def point_at_house(house):
+def coordinates_at_house(house):
     try:
         longitude = float(house.raw.get("geo_lon"))
         latitude = float(house.raw.get("geo_lat"))
@@ -118,7 +117,7 @@ def point_at_house(house):
         and -180 <= longitude <= 180
         and -90 <= latitude <= 90
     ):
-        return Point(longitude, latitude)
+        return longitude, latitude
     raise AddressUnresolved
 
 
@@ -131,4 +130,4 @@ def resolve_suggestion(token, provider):
     house = provider_house(suggestions[0], provider.city) if suggestions else None
     if house is None or house.provider_id != provider_id:
         raise AddressUnresolved
-    return save_house(house, point_at_house(house))
+    return save_house(house, coordinates_at_house(house))

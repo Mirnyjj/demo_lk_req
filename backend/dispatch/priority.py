@@ -19,16 +19,10 @@ def automatic_priority(active, service, count, vote_houses):
     if not active:
         return "P3", [details]
     active_ids = {entry.report.building_id for entry in active}
-    zone_ids = {entry.original_zone_id for entry in active}
-    facilities = (
-        SocialFacility.objects.filter(
-            is_active=True,
-            building__services__service=service,
-            building__services__zone_id__in=zone_ids,
-        )
-        .select_related("building")
-        .prefetch_related("building__services")
-    )
+    facilities = SocialFacility.objects.filter(
+        is_active=True,
+        building__services__service=service,
+    ).select_related("building")
     selected = list(facilities)
     hospitals = [item for item in selected if item.type == "HOSPITAL"]
     if any(item.building_id in active_ids for item in hospitals):
@@ -39,19 +33,9 @@ def automatic_priority(active, service, count, vote_houses):
         item.type == "SCHOOL" and item.building_id in active_ids for item in selected
     ):
         return "P2", ["Школа в числе затронутых домов", details]
-    houses_by_zone = {
-        (entry.original_zone_id, entry.report.building) for entry in active
-    }
+    houses = {entry.report.building for entry in active}
     for hospital in hospitals:
-        zones = {
-            item.zone_id
-            for item in hospital.building.services.all()
-            if item.service == service
-        }
-        if any(
-            zone_id in zones and _meters(building, hospital.building) <= 300
-            for zone_id, building in houses_by_zone
-        ):
+        if any(_meters(building, hospital.building) <= 300 for building in houses):
             return "P2", ["Больница рядом, влияние требует проверки", details]
     if count >= 5 and len(vote_houses) >= 3:
         return "P2", [details]

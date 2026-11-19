@@ -27,7 +27,6 @@ export function useQueue(view: Ref<View>, revision: Ref<number>, versions: Map<s
     service: '',
     priority: '',
     district_id: '',
-    zone_id: '',
     created_from: '',
     created_to: '',
   })
@@ -44,7 +43,6 @@ export function useQueue(view: Ref<View>, revision: Ref<number>, versions: Map<s
       filters.state = value === 'incidents' ? 'OPEN' : ''
       if (value === 'repairs') {
         filters.priority = ''
-        filters.zone_id = ''
         filters.district_id = ''
         filters.created_from = ''
         filters.created_to = ''

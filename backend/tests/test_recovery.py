@@ -26,9 +26,11 @@ def test_waiting_signals_under_new_repair_do_not_create_group(demo, send_report)
         }
     )
     save_repair({"status": "ACTIVE", "version": repair.version}, repair_id=repair.pk)
-    send_report(demo[1], "third")
+    send_report(demo[0], "third")
     report = Report.objects.latest("received_at")
     process_report(report.pk, report.processing_revision)
+    report.refresh_from_db()
+    assert report.state == "MATCHED_REPAIR"
     assert not Incident.objects.exists()
 
 

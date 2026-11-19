@@ -2,14 +2,12 @@ from django import forms
 from django.contrib import admin
 from django.db import transaction
 
-from dispatch.locking import lock_buckets
+from dispatch.locking import lock_dispatch
 
-from .adjacency import rebuild_adjacency
 from .models import (
     Building,
     BuildingService,
     District,
-    ServiceZone,
     SocialFacility,
     normalize_address,
 )
@@ -42,33 +40,26 @@ class BuildingAdmin(admin.ModelAdmin):
     search_fields = ("street", "number", "normalized_address")
 
 
-@admin.register(ServiceZone)
-class ServiceZoneAdmin(admin.ModelAdmin):
-    list_display = ("code", "district")
-
-    @transaction.atomic
-    def save_model(self, request, obj, form, change):
-        lock_buckets()
-        super().save_model(request, obj, form, change)
-        rebuild_adjacency()
-
-    @transaction.atomic
-    def delete_model(self, request, obj):
-        lock_buckets()
-        super().delete_model(request, obj)
-        rebuild_adjacency()
-
-
 @admin.register(BuildingService)
 class BuildingServiceAdmin(admin.ModelAdmin):
-    list_display = ("building", "service", "zone")
-    list_filter = ("service", "zone")
+    list_display = ("building", "service")
+    list_filter = ("service",)
     autocomplete_fields = ("building",)
 
     @transaction.atomic
     def save_model(self, request, obj, form, change):
-        lock_buckets([(obj.zone_id, obj.service)])
+        lock_dispatch()
         super().save_model(request, obj, form, change)
+
+    @transaction.atomic
+    def delete_model(self, request, obj):
+        lock_dispatch()
+        super().delete_model(request, obj)
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset):
+        lock_dispatch()
+        super().delete_queryset(request, queryset)
 
 
 @admin.register(SocialFacility)

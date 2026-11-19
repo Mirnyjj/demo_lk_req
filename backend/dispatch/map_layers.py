@@ -1,113 +1,103 @@
 from collections import defaultdict
 
 from django.conf import settings
-from django.db.models import Count
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from catalog.models import Building
+from catalog.models import Building, BuildingService
 from config.errors import ApiFailure
+from reports.models import Report
 
-from .map_context import add_context, house_point
-from .models import OPEN_STATES, IncidentMembership
+from .models import IncidentMembership, IncidentState
 from .selectors import incident_results, report_results
 
-
-class _Layers:
-    def __init__(self):
-        self.values = {
-            name: [] for name in ("zones", "buildings", "repairs", "social_facilities")
-        }
-        self.count = 0
-
-    def add(self, layer, geometry, props):
-        self.count += 1
-        if self.count > settings.MAP_OBJECT_LIMIT:
-            raise ApiFailure("MAP_TOO_DENSE", message="Приблизьте карту.")
-        self.values[layer].append(
-            {"type": "Feature", "geometry": geometry, "properties": props}
-        )
-
-    def collections(self):
-        return {
-            name: {"type": "FeatureCollection", "features": value}
-            for name, value in self.values.items()
-        }
+SCALE_MAX = 10
 
 
-def _incidents(filters):
-    incidents = {item.pk: item for item in incident_results(filters)}
-    memberships = (
-        IncidentMembership.objects.filter(incident_id__in=incidents)
-        .values("incident_id", "report__building_id", "ended_at")
-        .annotate(count=Count("pk"))
+def _report_rows(view, filters, house_ids):
+    memberships = IncidentMembership.objects.filter(
+        report_id=OuterRef("pk"), ended_at__isnull=True
     )
-    markers = defaultdict(list)
-    for entry in memberships:
-        incident = incidents[entry["incident_id"]]
-        building_id = entry["report__building_id"]
-        if incident.state in OPEN_STATES and (
-            entry["ended_at"] is not None
-            or building_id not in incident.active_building_ids
+    if view == "reports":
+        reports = report_results(filters)
+    else:
+        incident_ids = incident_results(filters).order_by().values("pk")
+        matching = Q(Exists(memberships.filter(incident_id__in=incident_ids)))
+        report_filters = {
+            key: value
+            for key, value in filters.items()
+            if key not in ("state", "priority")
+        }
+        if (
+            filters.get("state", "ALL") in ("ALL", IncidentState.OPEN)
+            and "priority" not in filters
         ):
-            continue
-        markers[building_id].append((incident, entry["count"]))
-    return {
-        building_id: {
-            "incident_ids": sorted({str(incident.pk) for incident, _ in rows}),
-            "report_ids": [],
-            "report_count": sum(count for _, count in rows),
-            "priority": min(incident.effective_priority for incident, _ in rows),
-            "vote_count": sum(
-                item.vote_count for item in {incident for incident, _ in rows}
-            ),
-        }
-        for building_id, rows in markers.items()
-    }
-
-
-def _reports(filters):
-    houses = defaultdict(list)
-    for building_id, report_id in report_results(filters).values_list(
-        "building_id", "pk"
-    ):
-        houses[building_id].append(str(report_id))
-    return {
-        pk: {
-            "incident_ids": [],
-            "report_ids": ids,
-            "report_count": len(ids),
-            "priority": None,
-        }
-        for pk, ids in houses.items()
-    }
+            unlinked = report_results(report_filters).order_by().values("pk")
+            matching |= Q(~Exists(memberships), pk__in=unlinked)
+        reports = report_results(
+            {
+                key: value
+                for key, value in filters.items()
+                if key in ("district_id", "service")
+            }
+        ).filter(matching)
+    return (
+        reports.filter(building_id__in=house_ids)
+        .exclude(
+            state__in=(Report.State.REPAIR_COMPLETED, Report.State.INCIDENT_RESOLVED)
+        )
+        .annotate(incident_key=Subquery(memberships.values("incident_id")[:1]))
+        .order_by("pk")
+        .values_list("building_id", "pk", "incident_key")
+    )
 
 
 def map_layers(view, bounds, filters):
-    layers = _Layers()
-    markers = _incidents(filters) if view == "incidents" else _reports(filters)
-    houses = (
-        Building.objects.filter(
-            pk__in=markers,
-            longitude__range=(bounds[0], bounds[2]),
-            latitude__range=(bounds[1], bounds[3]),
-        )
-        .select_related("district")
-        .order_by("pk")
-    )
-    for house in houses:
-        layers.add(
-            "buildings",
-            house_point(house),
-            {
-                "building_id": house.pk,
-                "id": house.pk,
-                "label": house.label,
-                **markers[house.pk],
+    west, south, east, north = bounds
+    services = BuildingService.objects.filter(building_id=OuterRef("pk"))
+    if "service" in filters:
+        services = services.filter(service=filters["service"])
+    houses = Building.objects.filter(
+        Exists(services),
+        longitude__range=(west, east),
+        latitude__range=(south, north),
+    ).select_related("district")
+    if "district_id" in filters:
+        houses = houses.filter(district_id=filters["district_id"])
+    limit = settings.MAP_OBJECT_LIMIT
+    houses = list(houses.order_by("pk")[: limit + 1])
+    if len(houses) > limit:
+        raise ApiFailure("MAP_TOO_DENSE", message="Приблизьте карту.")
+    reports = defaultdict(list)
+    incidents = defaultdict(set)
+    for building_id, report_id, incident_id in _report_rows(
+        view, filters, [house.pk for house in houses]
+    ).iterator():
+        reports[building_id].append(str(report_id))
+        if incident_id is not None:
+            incidents[building_id].add(str(incident_id))
+    features = [
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [house.longitude, house.latitude],
             },
-        )
-    add_context(layers, filters, bounds)
+            "properties": {
+                "id": house.pk,
+                "building_id": house.pk,
+                "label": house.label,
+                "report_count": len(reports[house.pk]),
+                "intensity": min(len(reports[house.pk]) / SCALE_MAX, 1),
+                "incident_ids": sorted(incidents[house.pk]),
+                "report_ids": reports[house.pk],
+            },
+        }
+        for house in houses
+    ]
     return {
         "evaluated_at": timezone.now(),
         "filters": {"view": view, "bbox": bounds, **filters},
-        "layers": layers.collections(),
+        "layers": {"heatmap": {"type": "FeatureCollection", "features": features}},
+        "scale": {"min": 0, "max": SCALE_MAX},
     }

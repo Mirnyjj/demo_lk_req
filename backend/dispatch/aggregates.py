@@ -69,7 +69,11 @@ def update_incident(incident, now, *, new=False, force=False):
     count, vote_houses = select_votes(votes)
     priority = _priority_values(incident, active, count, vote_houses, now)
     new_repair, issues = _coverage(matching_repairs)
-    review = []
+    review = [
+        reason
+        for reason in incident.review_reasons
+        if reason == "ADDRESS_ROUTING_CONFLICT"
+    ]
     last_link = incident.last_linked_repair_id
     if incident.linked_repair_id and incident.linked_repair_id != new_repair:
         last_link = incident.linked_repair_id
@@ -86,7 +90,7 @@ def update_incident(incident, now, *, new=False, force=False):
             review.append("REPAIR_COMPLETED_CLOSE_REQUIRED")
         elif issues or last_link:
             review.append("REPAIR_COVERAGE_CHANGED")
-    if not meets_threshold(count, vote_houses):
+    if not meets_threshold(count):
         review.append("BELOW_THRESHOLD")
     all_reports = [
         item.report.received_at

@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 def test_merge_deduplicates_session_and_keeps_target_owner_and_manual_priority(
     demo, send_report
 ):
-    source, target, homes = groups(demo, send_report)
+    source, target = groups(demo, send_report)
     actor = User.objects.create_user("owner")
     target = apply_action(target.pk, "claim", {"version": target.version}, actor)
     target = apply_action(
@@ -33,8 +33,8 @@ def test_merge_deduplicates_session_and_keeps_target_owner_and_manual_priority(
     source.refresh_from_db()
     assert source.state == "MERGED" and source.target_id == target.pk
     assert target.vote_count == 3
-    assert set(target.vote_building_ids) == {home.pk for home in homes}
-    assert len(target.active_building_ids) == 4
+    assert target.vote_building_ids == [source.building_id]
+    assert set(target.active_building_ids) == {source.building_id, target.building_id}
     assert target.state == "INVESTIGATING" and target.assignee_id == actor.pk
     assert target.peak_auto_priority == "P1" and target.effective_priority == "P3"
     assert target.memberships.filter(ended_at__isnull=True).count() == 6
@@ -42,24 +42,37 @@ def test_merge_deduplicates_session_and_keeps_target_owner_and_manual_priority(
     assert not Report.objects.exclude(cluster_excluded_reason__isnull=True).exists()
 
 
-def test_new_source_zone_signals_cannot_reuse_transferred_votes(demo, send_report):
-    source, target, homes = groups(demo, send_report)
-    merge(source, target)
-    for index, home in enumerate((homes[0], homes[1], homes[0])):
-        send_report(home, f"new-source-{index}")
+def test_merge_routes_late_source_report_and_frees_address_after_resolution(
+    demo, send_report
+):
+    source, target = groups(demo, send_report)
+    target = merge(source, target)
+    send_report(source.building, "late-source")
+    late = Report.objects.latest("received_at")
+    process_report(late.pk, late.processing_revision)
+    assert late.memberships.get(ended_at__isnull=True).incident_id == target.pk
+    assert late.memberships.get().original_building_id == source.building_id
+    assert Incident.objects.count() == 2
+
+    target.refresh_from_db()
+    apply_action(
+        target.pk, "resolve", {"version": target.version, "reason": "Проверено"}, None
+    )
+    for index in range(3):
+        send_report(source.building, f"new-source-{index}")
         report = Report.objects.latest("received_at")
         process_report(report.pk, report.processing_revision)
-        assert Incident.objects.filter(zone=source.zone, state="OPEN").count() == (
-            index == 2
-        )
-    assert Incident.objects.get(zone=source.zone, state="OPEN").vote_count == 3
+        assert Incident.objects.filter(
+            building=source.building, state="OPEN"
+        ).count() == (index == 2)
+    assert Incident.objects.get(building=source.building, state="OPEN").vote_count == 3
 
 
 def test_reclassifying_moved_report_updates_actual_merge_target(demo, send_report):
-    source, target, _ = groups(demo, send_report)
+    source, target = groups(demo, send_report)
     target = merge(source, target)
     member = target.memberships.filter(
-        original_zone=source.zone, ended_at__isnull=True
+        original_building=source.building, ended_at__isnull=True
     ).first()
     report = member.report
     change_report(
@@ -76,7 +89,7 @@ def test_reclassifying_moved_report_updates_actual_merge_target(demo, send_repor
 
 
 def test_conflicting_merge_version_never_partially_moves_reports(demo, send_report):
-    source, target, _ = groups(demo, send_report)
+    source, target = groups(demo, send_report)
     with pytest.raises(ApiFailure):
         merge_incidents(
             source.pk, target.pk, source.version, target.version + 1, "Причина", None
@@ -84,3 +97,19 @@ def test_conflicting_merge_version_never_partially_moves_reports(demo, send_repo
     assert IncidentMembership.objects.filter(ended_at__isnull=True).count() == 6
     assert source.memberships.filter(ended_at__isnull=True).count() == 3
     assert Incident.objects.filter(state="MERGED").count() == 0
+
+
+def test_merge_rejects_itself_and_a_different_service(demo, send_report):
+    source, target = groups(demo, send_report)
+    with pytest.raises(ApiFailure) as error:
+        merge(source, source)
+    assert error.value.code == "INCOMPATIBLE_INCIDENTS"
+    for index in range(3):
+        send_report(demo[0], f"water-{index}", description="Нет горячей воды")
+        report = Report.objects.latest("received_at")
+        process_report(report.pk, report.processing_revision)
+    water = Incident.objects.get(service="HOT_WATER")
+    with pytest.raises(ApiFailure) as error:
+        merge(target, water)
+    assert error.value.code == "INCOMPATIBLE_INCIDENTS"
+    assert Incident.objects.filter(state="OPEN").count() == 3

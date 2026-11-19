@@ -2,18 +2,7 @@ import { cleanup, render } from '@testing-library/vue'
 import { defineComponent } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useLive } from '../src/widgets/dispatch-workspace/model/useLive'
-
-class TestSocket extends EventTarget {
-  static instances: TestSocket[] = []
-  constructor() {
-    super()
-    TestSocket.instances.push(this)
-  }
-
-  close() {
-    this.dispatchEvent(new Event('close'))
-  }
-}
+import { TestSocket } from './live-socket'
 
 afterEach(() => {
   cleanup()
@@ -48,11 +37,10 @@ it('восстанавливается через REST при недоступн
 
   TestSocket.instances[2].dispatchEvent(new Event('open'))
   expect(requests).toBe(2)
-  await vi.advanceTimersByTimeAsync(15_000)
+  await vi.advanceTimersByTimeAsync(60_000)
   expect(requests).toBe(2)
-  await vi.advanceTimersByTimeAsync(15_000)
-  expect(requests).toBe(3)
+  expect(TestSocket.instances[2].sent).toEqual([{ type: 'ping' }, { type: 'ping' }, { type: 'ping' }])
 
   document.dispatchEvent(new Event('visibilitychange'))
-  expect(requests).toBe(4)
+  expect(requests).toBe(3)
 })

@@ -1,9 +1,9 @@
+from django.db.models import Max, Min
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
-from shapely.geometry import shape
 
-from catalog.models import District, ServiceZone
+from catalog.models import Building, District
 from config.api import DispatchView, read
 from config.errors import ApiFailure
 
@@ -39,27 +39,24 @@ class MapView(DispatchView):
 class CatalogView(DispatchView):
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
-        zones = list(ServiceZone.objects.order_by("code"))
-        bounds = [shape(zone.geometry).bounds for zone in zones]
-        bbox = (
-            [
-                min(part[0] for part in bounds),
-                min(part[1] for part in bounds),
-                max(part[2] for part in bounds),
-                max(part[3] for part in bounds),
-            ]
-            if bounds
-            else [-180, -90, 180, 90]
+        bounds = Building.objects.filter(services__isnull=False).aggregate(
+            west=Min("longitude"),
+            south=Min("latitude"),
+            east=Max("longitude"),
+            north=Max("latitude"),
         )
+        west, south, east, north = bounds.values()
+        if west is None:
+            west, south, east, north = -180, -90, 180, 90
+        if west == east:
+            west, east = max(west - 0.005, -180), min(east + 0.005, 180)
+        if south == north:
+            south, north = max(south - 0.005, -90), min(north + 0.005, 90)
         return Response(
             {
                 "districts": list(
                     District.objects.order_by("name").values("id", "name", "city")
                 ),
-                "zones": [
-                    {"id": zone.pk, "code": zone.code, "district_id": zone.district_id}
-                    for zone in zones
-                ],
-                "bbox": bbox,
+                "bbox": [west, south, east, north],
             }
         )

@@ -17,23 +17,23 @@ def houses(incident, active):
     relation = incident.memberships.all()
     if active:
         relation = relation.filter(
-            ended_at__isnull=True, report__building_id__in=incident.active_building_ids
+            ended_at__isnull=True, original_building_id__in=incident.active_building_ids
         )
-    relation = relation.select_related("report__building__district")
+    relation = relation.select_related("original_building__district")
     selected = {}
     for entry in relation.order_by("linked_at", "pk"):
-        building = entry.report.building
+        building = entry.original_building
         selected[building.pk] = {
             "id": building.pk,
             "label": building.label,
-            "zone_id": entry.original_zone_id,
         }
     return list(selected.values())
 
 
 class IncidentRecord(serializers.ModelSerializer):
-    zone_id = serializers.IntegerField()
-    zone = serializers.CharField(source="zone.code")
+    building_id = serializers.IntegerField()
+    building = serializers.CharField(source="building.label")
+    district = serializers.CharField(source="building.district.name")
     assignee = serializers.SerializerMethodField()
     active_buildings = serializers.SerializerMethodField()
     historical_buildings = serializers.SerializerMethodField()
@@ -45,8 +45,9 @@ class IncidentRecord(serializers.ModelSerializer):
         model = Incident
         fields = (
             "id",
-            "zone_id",
-            "zone",
+            "building_id",
+            "building",
+            "district",
             "service",
             "state",
             "version",

@@ -20,9 +20,7 @@ def test_last_repair_revision_reprocesses_intermediate_coverage_only_once(
         longitude=50.5,
         latitude=53.5,
     )
-    BuildingService.objects.create(
-        building=third, zone=first.services.first().zone, service="HEATING"
-    )
+    BuildingService.objects.create(building=third, service="HEATING")
     client = None
     for number, building in enumerate((first, second, third)):
         client, _ = send_report(building, str(number), client)

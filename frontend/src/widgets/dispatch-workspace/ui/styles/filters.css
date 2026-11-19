@@ -3,6 +3,7 @@
   flex-wrap: wrap;
   align-items: end;
   gap: 0.65rem;
+  min-width: 0;
   border: 0;
   padding: 0.8rem;
   margin: 0 0 1rem;
@@ -11,7 +12,11 @@
 }
 .filters .field {
   flex: 1 1 125px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
+}
+.filters .field:has(input[type='datetime-local']) {
+  flex-basis: min(100%, 13rem);
 }
 .filters label {
   font-size: 0.82rem;
@@ -19,6 +24,7 @@
 }
 .filters select,
 .filters input:not([type='checkbox']) {
+  min-width: 0;
   font-size: 0.86rem;
   padding-inline: 0.55rem;
   min-height: 44px;

@@ -26,9 +26,9 @@ const repairs = computed(() =>
     .map(({ id, description }) => ({ value: id, label: description || id })),
 )
 const candidateOptions = computed(() =>
-  candidates.value.map(({ id, zone, effective_priority }) => ({
+  candidates.value.map(({ id, building, effective_priority }) => ({
     value: id,
-    label: `${zone} · ${effective_priority} · ${id.slice(0, 8)}`,
+    label: `${building} · ${effective_priority} · ${id.slice(0, 8)}`,
   })),
 )
 

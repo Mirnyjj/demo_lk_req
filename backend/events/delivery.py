@@ -14,19 +14,20 @@ from dispatch.consumer import DISPATCH_GROUP
 from .models import OutboxEvent
 
 logger = logging.getLogger("heat.outbox")
+BATCH_SIZE = 50
 
 
 @transaction.atomic
-def _lease(owner, now, event_id):
+def _lease(owner, now, cutoff, event_id):
     available = Q(state=OutboxEvent.State.PENDING) | Q(
         state=OutboxEvent.State.LEASED, lease_until__lte=now
     )
-    pending = OutboxEvent.objects.filter(available, next_attempt_at__lte=now)
+    pending = OutboxEvent.objects.filter(available, next_attempt_at__lte=cutoff)
     if event_id:
         pending = pending.filter(pk=event_id)
     entries = list(
         pending.select_for_update(skip_locked=True).order_by("next_attempt_at", "pk")[
-            :50
+            :BATCH_SIZE
         ]
     )
     for event in entries:
@@ -61,11 +62,9 @@ def _send(event):
     app.send_task(name, args=[str(event.entity_id), event.revision], retry=False)
 
 
-def deliver_outbox(*, event_id=None, now=None, send=_send):
-    now = now or timezone.now()
-    owner = uuid.uuid4()
+def _publish(entries, owner, send):
     delivered = 0
-    for event in _lease(owner, now, event_id):
+    for event in entries:
         leased = OutboxEvent.objects.filter(pk=event.pk, lease_owner=owner)
         try:
             send(event)
@@ -91,3 +90,14 @@ def deliver_outbox(*, event_id=None, now=None, send=_send):
                 sent_at=timezone.now(),
             )
     return delivered
+
+
+def deliver_outbox(*, event_id=None, now=None, send=_send, drain=False):
+    cutoff = now or timezone.now()
+    owner = uuid.uuid4()
+    delivered = 0
+    while True:
+        entries = _lease(owner, now or timezone.now(), cutoff, event_id)
+        delivered += _publish(entries, owner, send)
+        if not drain or len(entries) < BATCH_SIZE:
+            return delivered

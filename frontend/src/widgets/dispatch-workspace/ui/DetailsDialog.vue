@@ -58,7 +58,7 @@ watch(
         @repair="emit('select', 'repairs', $event)"
       />
       <IncidentDetail
-        v-else-if="detail && 'active_buildings' in detail"
+        v-else-if="detail && 'building' in detail"
         :key="detail.id"
         :incident="detail"
         @refresh="emit('refresh')"

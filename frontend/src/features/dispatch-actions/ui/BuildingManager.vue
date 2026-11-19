@@ -46,10 +46,7 @@ async function submit() {
 <template>
   <details class="panel building-manager">
     <summary>Добавить адрес</summary>
-    <p class="muted">
-      Найдите дом или заполните адрес вручную. Зона обслуживания определится по координатам в выбранном
-      районе.
-    </p>
+    <p class="muted">Заполните адрес и отметьте услуги, доступные жителям дома.</p>
     <form v-if="catalog" class="stack" aria-label="Добавление адреса" @submit.prevent="submit">
       <BuildingFields v-model="draft" :catalog="catalog" :disabled="busy" />
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>

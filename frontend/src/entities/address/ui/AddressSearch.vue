@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import './address.css'
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { Address, AddressSuggestion } from '@/shared/api'
 import { useAddressSuggestions } from '../model/useAddressSuggestions'
 
@@ -13,13 +13,16 @@ const open = ref(false)
 const active = ref(-1)
 const { matches, state, error, search: searchSuggestions, resolve } = useAddressSuggestions()
 const showList = computed(() => open.value && matches.value.length > 0)
+let enteringQuery = false
 
 watch(selected, (value) => {
-  if (value) text.value = value.label
+  if (value || !enteringQuery) text.value = value?.label || ''
+  enteringQuery = false
 })
 function search(value: string) {
   open.value = true
   text.value = value
+  enteringQuery = selected.value !== null
   selected.value = null
   active.value = -1
   searchSuggestions(value)
@@ -33,7 +36,11 @@ async function choose(address: AddressSuggestion) {
   text.value = address.label
   open.value = false
   const resolved = await resolve(address)
-  if (resolved) selected.value = resolved
+  if (resolved) {
+    selected.value = resolved
+    await nextTick()
+    text.value = selected.value?.label || ''
+  }
 }
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {

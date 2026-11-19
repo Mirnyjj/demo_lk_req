@@ -29,9 +29,7 @@ def test_load_seed_preserves_existing_reports_and_reuses_well_formed_archive(
         )
         assert report.received_at < timezone.now() - timedelta(days=30)
         assert report.expires_at < timezone.now()
-        assert report.building.services.filter(
-            service=report.service, zone_id=report.zone_id
-        ).exists()
+        assert report.building.services.filter(service=report.service).exists()
     call_command("seed_load", buildings=6, reports=24)
     assert OutboxEvent.objects.count() == queued
     assert set(Report.objects.exclude(pk=existing.pk).values_list("pk", flat=True)) == {

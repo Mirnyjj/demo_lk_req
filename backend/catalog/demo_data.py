@@ -5,68 +5,40 @@ from catalog.models import (
     Building,
     BuildingService,
     District,
-    ServiceZone,
     SocialFacility,
 )
-from dispatch.models import IncidentBucket
+from dispatch.locking import lock_dispatch
 from repairs.models import RepairWork
 from repairs.service import save_repair
 
-from .adjacency import rebuild_adjacency
-
 DEMO_CITY = "Теплогород"
-ZONES = {
-    "С-1": ("Северный", 50.130, 53.190, 50.145, 53.200),
-    "С-2": ("Северный", 50.145, 53.190, 50.160, 53.200),
-    "Ю-1": ("Южный", 50.130, 53.180, 50.145, 53.190),
-    "Ю-2": ("Южный", 50.145, 53.180, 50.160, 53.190),
-}
 HOUSES = (
-    ("С-1", "Тепловая", "1", 50.134, 53.195),
-    ("С-1", "Тепловая", "3", 50.136, 53.195),
-    ("С-1", "Тепловая", "5", 50.138, 53.195),
-    ("С-1", "Тепловая", "7", 50.140, 53.195),
-    ("С-2", "Солнечная", "10", 50.149, 53.19525),
-    ("С-2", "Солнечная", "12", 50.149, 53.19975),
-    ("С-2", "Солнечная", "15", 50.149, 53.19750),
-    ("С-2", "Солнечная", "17", 50.152, 53.196),
-    ("Ю-1", "Южная", "1", 50.135, 53.185),
-    ("Ю-1", "Южная", "3", 50.137, 53.185),
-    ("Ю-1", "Южная", "5", 50.139, 53.185),
-    ("Ю-2", "Школьная", "2", 50.149, 53.185),
-    ("Ю-2", "Школьная", "4", 50.151, 53.185),
+    ("Северный", "Тепловая", "1", 50.134, 53.195),
+    ("Северный", "Тепловая", "3", 50.136, 53.195),
+    ("Северный", "Тепловая", "5", 50.138, 53.195),
+    ("Северный", "Тепловая", "7", 50.140, 53.195),
+    ("Северный", "Солнечная", "10", 50.149, 53.19525),
+    ("Северный", "Солнечная", "12", 50.149, 53.19975),
+    ("Северный", "Солнечная", "15", 50.149, 53.19750),
+    ("Северный", "Солнечная", "17", 50.152, 53.196),
+    ("Южный", "Южная", "1", 50.135, 53.185),
+    ("Южный", "Южная", "3", 50.137, 53.185),
+    ("Южный", "Южная", "5", 50.139, 53.185),
+    ("Южный", "Школьная", "2", 50.149, 53.185),
+    ("Южный", "Школьная", "4", 50.151, 53.185),
 )
 
 
 def catalog():
+    lock_dispatch()
     districts = {
         name: District.objects.get_or_create(city=DEMO_CITY, name=name)[0]
         for name in ("Северный", "Южный")
     }
-    zones = {}
-    for code, (name, west, south, east, north) in ZONES.items():
-        geometry = {
-            "type": "Polygon",
-            "coordinates": [
-                [
-                    [west, south],
-                    [east, south],
-                    [east, north],
-                    [west, north],
-                    [west, south],
-                ]
-            ],
-        }
-        zones[code], _ = ServiceZone.objects.update_or_create(
-            code=code, defaults={"district": districts[name], "geometry": geometry}
-        )
-        for service in Service.values:
-            IncidentBucket.objects.get_or_create(zone=zones[code], service=service)
     houses = {}
-    for code, street, number, longitude, latitude in HOUSES:
-        zone = zones[code]
+    for district, street, number, longitude, latitude in HOUSES:
         house, _ = Building.objects.update_or_create(
-            district=zone.district,
+            district=districts[district],
             street=street,
             number=number,
             block="",
@@ -74,9 +46,7 @@ def catalog():
         )
         houses[(street, number)] = house
         for service in Service.values:
-            BuildingService.objects.update_or_create(
-                building=house, service=service, defaults={"zone": zone}
-            )
+            BuildingService.objects.get_or_create(building=house, service=service)
     for kind, label, key in [
         ("HOSPITAL", "Городская больница", ("Солнечная", "15")),
         ("SCHOOL", "Школа № 7", ("Южная", "3")),
@@ -84,7 +54,6 @@ def catalog():
         SocialFacility.objects.update_or_create(
             type=kind, building=houses[key], defaults={"name": label, "is_active": True}
         )
-    rebuild_adjacency()
     return houses
 
 
