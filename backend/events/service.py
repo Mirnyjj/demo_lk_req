@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import Lock
+from uuid import UUID
 
 from django.conf import settings
 from django.db import close_old_connections, transaction
@@ -82,10 +83,11 @@ def audit(
     reason="",
     now=None,
 ):
+    entity_id = UUID(int=entity.pk) if isinstance(entity.pk, int) else entity.pk
     AuditEvent.objects.create(
         action=action,
         entity_type=entity_type,
-        entity_id=entity.pk,
+        entity_id=entity_id,
         actor=actor,
         before=before or {},
         after=after or {},

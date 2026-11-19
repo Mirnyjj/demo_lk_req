@@ -6,6 +6,7 @@ import '../styles/dispatch.css'
 import '../styles/filters.css'
 import '../styles/details.css'
 import '../styles/sign-in.css'
+import '../styles/queue-mobile.css'
 
 const session = useStaff()
 const username = ref('')

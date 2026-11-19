@@ -59,7 +59,7 @@ def test_published_repair_finishes_preexisting_report_but_does_not_consume_futur
     repair = save_repair(
         {"status": "ACTIVE", "version": repair.version}, repair_id=repair.pk
     )
-    _, status_url = send_report(demo[0], "prior")
+    resident, status_url = send_report(demo[0], "prior")
     report = Report.objects.get()
     finished_at = timezone.now()
     repair = save_repair(
@@ -74,7 +74,7 @@ def test_published_repair_finishes_preexisting_report_but_does_not_consume_futur
     report.refresh_from_db()
     process_report(report.pk, report.processing_revision)
     report.refresh_from_db()
-    previous = Client().get(
+    previous = resident.get(
         "/api/v1/public" + status_url.replace("/report/", "/reports/") + "/status"
     )
     assert previous.json()["public_status"] == "WORK_COMPLETED"

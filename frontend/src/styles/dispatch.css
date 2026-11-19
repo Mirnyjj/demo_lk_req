@@ -45,8 +45,8 @@
   padding: 0.6rem 0.5rem;
 }
 .queue-nav button[aria-current='page'] {
-  border-bottom-color: var(--accent);
-  color: var(--deep);
+  border-bottom-color: var(--orange);
+  color: var(--accent);
 }
 .workspace-grid {
   display: grid;
@@ -78,17 +78,17 @@
 }
 .queue-table :is(th, td) {
   padding: 0.75rem 0.6rem;
-  border-bottom: 1px solid #e1eae8;
+  border-bottom: 1px solid var(--border);
 }
 .queue-table thead th {
-  background: #f5f8f7;
+  background: #f4f5f7;
   white-space: nowrap;
   font-size: 0.8rem;
   color: var(--muted);
 }
 .queue-table tbody tr:hover,
 .selected-row {
-  background: #f7faf9;
+  background: #fff7f1;
 }
 .table-link {
   border: 0;

@@ -2,7 +2,6 @@ import { computed, ref } from 'vue'
 import { ApiError, csrfToken, errorMessage, request } from '../../shared/http'
 import type { Address, ReportInput, ReportStatus, Service } from '../../shared/publicApi'
 
-const storageKey = 'heat-dispatcher.pending-report'
 const day = 24 * 60 * 60 * 1000
 
 type Attempt = {
@@ -13,7 +12,7 @@ type Attempt = {
 }
 type Confirmation = { service: Service; token: string }
 
-function restore(): Attempt | null {
+function restore(storageKey: string): Attempt | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(storageKey) || 'null') as Attempt | null
     return value?.key && value.body && Number.isFinite(value.started) ? value : null
@@ -22,7 +21,7 @@ function restore(): Attempt | null {
   }
 }
 
-function save(attempt: Attempt | null) {
+function save(storageKey: string, attempt: Attempt | null) {
   try {
     if (attempt) sessionStorage.setItem(storageKey, JSON.stringify(attempt))
     else sessionStorage.removeItem(storageKey)
@@ -31,8 +30,9 @@ function save(attempt: Attempt | null) {
   }
 }
 
-export function useSubmission() {
-  const pending = ref<Attempt | null>(restore())
+export function useSubmission(accountId?: number) {
+  const storageKey = 'heat-dispatcher.pending-report:' + (accountId ?? 'anonymous')
+  const pending = ref<Attempt | null>(restore(storageKey))
   const busy = ref(false)
   const uncertainty = ref(Boolean(pending.value))
   const expired = ref(false)
@@ -47,7 +47,7 @@ export function useSubmission() {
     expired.value = false
     error.value = ''
     confirmation.value = null
-    save(null)
+    save(storageKey, null)
   }
 
   async function send(body: ReportInput, address?: Address) {
@@ -81,7 +81,7 @@ export function useSubmission() {
         address,
       }
       pending.value = attempt
-      save(attempt)
+      save(storageKey, attempt)
       const result = await request<ReportStatus>('/public/reports', {
         method: 'POST',
         body: attempt.body,
@@ -91,7 +91,7 @@ export function useSubmission() {
       if (!/^\/report\/[\w.-]+$/.test(result.status_url)) throw new Error('Invalid status URL')
       pending.value = null
       uncertainty.value = false
-      save(null)
+      save(storageKey, null)
       return result
     } catch (cause) {
       const code = cause instanceof ApiError ? cause.payload.code : undefined
@@ -104,14 +104,18 @@ export function useSubmission() {
       if (knownFailure) {
         pending.value = null
         uncertainty.value = false
-        save(null)
+        save(storageKey, null)
       } else if (pending.value) {
         uncertainty.value = true
       }
       if (cause instanceof ApiError && code === 'SERVICE_CONFIRMATION_REQUIRED') {
         const { suggested_service: service, confirmation_token: token } = cause.payload
-        if (token && (service === 'HEATING' || service === 'HOT_WATER')) {
-          confirmation.value = { service, token }
+        if (
+          token &&
+          service &&
+          ['HEATING', 'HOT_WATER', 'POWER', 'COLD_WATER', 'WASTEWATER'].includes(service)
+        ) {
+          confirmation.value = { service: service as Service, token }
           return null
         }
       }

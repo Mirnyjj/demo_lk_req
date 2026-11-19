@@ -1,27 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { findAddresses, type Address } from '../../shared/publicApi'
+import { computed, ref, useId, watch } from 'vue'
+import type { Address, AddressSuggestion } from '../../shared/publicApi'
+import { useAddressSuggestions } from './useAddressSuggestions'
 
 defineProps<{ disabled?: boolean; label?: string }>()
 const selected = defineModel<Address | null>({ required: true })
 const id = useId()
 const text = ref(selected.value?.label || '')
-const matches = ref<Address[]>([])
 const input = ref<HTMLInputElement>()
-const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const open = ref(false)
 const active = ref(-1)
+const { matches, state, error, search: searchSuggestions, resolve } = useAddressSuggestions()
 const showList = computed(() => open.value && matches.value.length > 0)
-let timer: ReturnType<typeof setTimeout>
-let controller: AbortController | undefined
-
-function reset() {
-  clearTimeout(timer)
-  controller?.abort()
-  matches.value = []
-  active.value = -1
-  state.value = 'idle'
-}
 
 watch(selected, (value) => {
   if (value) text.value = value.label
@@ -30,32 +20,19 @@ function search(value: string) {
   open.value = true
   text.value = value
   selected.value = null
-  reset()
-  const query = value.trim()
-  if (query.length < 2) return
-  state.value = 'loading'
-  timer = setTimeout(async () => {
-    const pending = new AbortController()
-    controller = pending
-    try {
-      const results = await findAddresses(query, pending.signal)
-      if (pending.signal.aborted) return
-      matches.value = results
-      state.value = 'ready'
-    } catch {
-      if (!pending.signal.aborted) state.value = 'error'
-    }
-  }, 250)
+  active.value = -1
+  searchSuggestions(value)
 }
 function clearAddress() {
   search('')
   input.value?.focus()
 }
-function choose(address: Address) {
-  reset()
-  selected.value = address
+async function choose(address: AddressSuggestion) {
+  active.value = -1
   text.value = address.label
   open.value = false
+  const resolved = await resolve(address)
+  if (resolved) selected.value = resolved
 }
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
@@ -79,8 +56,6 @@ function keydown(event: KeyboardEvent) {
     choose(matches.value[active.value])
   }
 }
-
-onBeforeUnmount(reset)
 </script>
 
 <template>
@@ -125,7 +100,7 @@ onBeforeUnmount(reset)
       <li
         v-for="(address, index) in matches"
         :id="id + '-option-' + index"
-        :key="address.id"
+        :key="address.id === null ? address.suggestion : address.id"
         role="option"
         :aria-selected="active === index"
         @mousedown.prevent
@@ -137,12 +112,9 @@ onBeforeUnmount(reset)
     </ul>
     <div :id="id + '-status'" class="field-hint" role="status">
       <span v-if="state === 'loading'">Ищем адрес…</span>
-      <span v-else-if="state === 'error'"
-        >Поиск временно недоступен. Измените запрос и попробуйте снова.</span
-      >
-      <span v-else-if="state === 'ready' && !matches.length"
-        >Дом не найден. Доступны адреса из справочника демогорода.</span
-      >
+      <span v-else-if="state === 'resolving'">Уточняем адрес дома…</span>
+      <span v-else-if="state === 'error'">{{ error }}</span>
+      <span v-else-if="state === 'ready' && !matches.length">Дом не найден.</span>
       <span v-else-if="showList">Подсказок {{ matches.length }}</span>
     </div>
   </div>

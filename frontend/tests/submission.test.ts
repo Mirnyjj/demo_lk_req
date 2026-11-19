@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useResidentForm } from '../src/features/resident/useResidentForm'
 import { useSubmission } from '../src/features/resident/useSubmission'
+import { ref } from 'vue'
 import type { ReportInput } from '../src/shared/publicApi'
 
 const input: ReportInput = {
@@ -22,6 +24,19 @@ const report = {
   status_updated_at: '2026-11-18T07:00:00Z',
   evaluated_at: '2026-11-18T07:00:00Z',
 }
+
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
+it('не отправляет заявку с адресом, у которого отсутствуют услуги', async () => {
+  const send = vi.fn(async () => Response.json(report))
+  vi.stubGlobal('fetch', send)
+  const form = useResidentForm(ref(null))
+  form.address.value = { id: 101, label: 'Новая, 17', district: 'Северный', services: [] }
+  form.description.value = 'Батареи холодные'
+  expect(form.valid.value).toBe(false)
+  await form.submit()
+  expect(send).not.toHaveBeenCalled()
+})
 
 beforeEach(() => sessionStorage.clear())
 afterEach(() => {
@@ -80,4 +95,17 @@ it('запрещает повтор невыясненной попытки че
   expect(await submission.send(input)).toEqual(report)
   expect(submissions).toBe(2)
   expect(oldKey).toBeTruthy()
+})
+
+it('не восстанавливает попытку отправки другого пользователя', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.endsWith('/public/session')
+      ? Response.json({ csrf_token: 'csrf' })
+      : Response.json({}, { status: 503 }),
+  )
+  const first = useSubmission(11)
+  await first.send(input)
+  expect(first.pending.value).not.toBeNull()
+  expect(useSubmission(22).pending.value).toBeNull()
+  expect(useSubmission(11).pending.value?.body).toEqual(input)
 })

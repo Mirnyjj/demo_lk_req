@@ -6,6 +6,8 @@ from config.errors import ApiFailure
 from dispatch.locking import lock_buckets
 from events.models import OutboxEvent
 from events.service import enqueue, notify
+from residents.access import require_building_service
+from residents.models import ResidentProfile
 
 from .classifier import VERSION
 from .intake import enforce_rate_limit, lock_ip_rate, resolve_service_choice
@@ -24,7 +26,7 @@ from .tokens import (
 
 
 @transaction.atomic
-def submit_report(session_id, key, body, address):
+def submit_report(session_id, key, body, address, *, owner_id=None):
     session = ReporterSession.objects.select_for_update().filter(pk=session_id).first()
     if session is None:
         raise ApiFailure("SESSION_REQUIRED", message="Обновите сессию жителя.")
@@ -46,9 +48,15 @@ def submit_report(session_id, key, body, address):
                 "Этот ключ уже использован для другого сообщения.",
             )
         return old.report, False
+    owner = None
+    if owner_id is not None:
+        owner = ResidentProfile.objects.select_for_update().get(pk=owner_id)
+        require_building_service(owner, body["building_id"], requested)
     building = Building.objects.filter(pk=body["building_id"]).first()
     if not building:
         raise ApiFailure("BUILDING_NOT_FOUND", message="Выберите дом из справочника.")
+    if not building.services.exists():
+        raise ApiFailure("ADDRESS_NOT_SERVED", message="Адрес вне зоны обслуживания.")
     assignment, mismatch, suggested = resolve_service_choice(
         building,
         description,
@@ -66,6 +74,7 @@ def submit_report(session_id, key, body, address):
     report = Report.objects.create(
         building=building,
         reporter_session=session,
+        owner=owner,
         description=description,
         explicit_service=requested,
         service=assignment.service if assignment else None,

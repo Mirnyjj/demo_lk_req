@@ -1,11 +1,12 @@
 # Документация
 
-Обновлено: 18.11.2026.
+Обновлено: 19.11.2026.
 
 - [Решения](decisions.md) — стек, границы и порядок реализации.
 - [Запуск стенда](runbook.md) — Compose, локальная разработка и проверки.
 - [Роадмап](../ROADMAP.md) — этапы, текущая работа и результаты проверок.
 - [ТЗ](../Heat_Dispatcher_TZ.md) — источник требований и AC-01–AC-41.
+- [Обязательный ЛК](../openspec/changes/resident-account/proposal.md) — новые требования пользователя от 19.11, переопределяющие анонимную отправку и состав услуг ТЗ 1.1.
 - [Изменение OpenSpec](../openspec/changes/heat-dispatcher-mvp/proposal.md) — область реализации.
 - [Дизайн](../openspec/changes/heat-dispatcher-mvp/design.md) — границы модулей.
 - [Задачи](../openspec/changes/heat-dispatcher-mvp/tasks.md) — проверяемый прогресс.

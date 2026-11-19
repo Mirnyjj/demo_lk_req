@@ -28,6 +28,7 @@ export function useQueue(view: Ref<View>, revision: Ref<number>, versions: Map<s
   const error = ref('')
   const loading = ref(false)
   const query = computed(() => JSON.stringify([view.value, filters, page.value]))
+  let listedQuery: string | undefined
 
   watch(
     view,
@@ -52,23 +53,25 @@ export function useQueue(view: Ref<View>, revision: Ref<number>, versions: Map<s
   )
 
   watch(
-    [query, revision],
-    async ([currentQuery], previous, onCleanup) => {
-      if (currentQuery !== previous[0]) listing.value = undefined
-      const target = view.value
+    [view, query, revision],
+    async ([target, currentQuery], [previousView], onCleanup) => {
+      if (target !== previousView) listing.value = undefined
       const controller = new AbortController()
       onCleanup(() => controller.abort())
       error.value = ''
       loading.value = true
       try {
         const result = await getPage<Row>(target, filters, page.value, controller.signal)
-        const oldRows = new Map(listing.value?.results.map((row) => [row.id, row]))
+        const oldRows = new Map(
+          listedQuery === currentQuery ? listing.value?.results.map((row) => [row.id, row]) : undefined,
+        )
         const results = result.results.flatMap((row) => {
           if (rememberVersion(versions, entityType[target], row.id, row.version)) return [row]
           const old = oldRows.get(row.id)
           return old && old.version === versions.get(`${entityType[target]}:${row.id}`) ? [old] : []
         })
         listing.value = { ...result, results }
+        listedQuery = currentQuery
       } catch (cause) {
         if (controller.signal.aborted) return
         if (page.value > 1 && cause instanceof ApiError && cause.status === 404) page.value--

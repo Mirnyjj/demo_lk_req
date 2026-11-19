@@ -8,21 +8,10 @@ class ReporterSessionResponse(serializers.Serializer):
     csrf_token = serializers.CharField()
 
 
-class AddressResponse(serializers.Serializer):
-    id = serializers.IntegerField()
-    label = serializers.CharField()
-    district = serializers.CharField()
-    services = serializers.ListField(
-        child=serializers.ChoiceField(choices=Service.choices)
-    )
-
-
 class ReportBody(serializers.Serializer):
     building_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
     description = serializers.CharField(min_length=3, max_length=500)
-    service = serializers.ChoiceField(
-        choices=Service.choices, allow_null=True, required=False
-    )
+    service = serializers.ChoiceField(choices=Service.choices)
     service_choice_confirmed = serializers.BooleanField(default=False)
     confirmation_token = serializers.CharField(
         max_length=1024, allow_null=True, required=False

@@ -54,7 +54,7 @@ const emit = defineEmits<{ edit: []; reprocess: [] }>()
       class="button primary"
       @click="emit('edit')"
     >
-      Изменить ремонт
+      Изменить данные и статус
     </button>
     <button
       v-if="repair.processing_failed_version === repair.version"

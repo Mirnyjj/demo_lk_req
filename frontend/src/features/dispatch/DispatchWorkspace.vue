@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
+import BuildingManager from './BuildingManager.vue'
 import DetailsDialog from './DetailsDialog.vue'
 import ManualIncident from './ManualIncident.vue'
 import QueueFilters from './QueueFilters.vue'
@@ -42,6 +43,7 @@ const {
 <template>
   <section class="page-container dispatch-workspace">
     <WorkspaceHeader :connected="connected" />
+    <BuildingManager :catalog="catalog" @saved="refresh" />
     <nav class="queue-nav" aria-label="Очереди диспетчера">
       <button
         v-for="(label, key) in tabs"
@@ -79,12 +81,15 @@ const {
         <p v-if="catalogError && view !== 'repairs'" class="muted" role="status">
           Не удалось загрузить районы и зоны. {{ catalogError }}
         </p>
-        <QueueFilters
-          :model-value="filters"
-          :view="view"
-          :catalog="catalog"
-          @update:model-value="Object.assign(filters, $event)"
-        />
+        <details class="filter-panel">
+          <summary>Фильтры очереди <span>Статус, услуга и период</span></summary>
+          <QueueFilters
+            :model-value="filters"
+            :view="view"
+            :catalog="catalog"
+            @update:model-value="Object.assign(filters, $event)"
+          />
+        </details>
         <ManualIncident
           v-if="view === 'reports'"
           :reports="checked"

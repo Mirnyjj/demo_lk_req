@@ -24,7 +24,7 @@ export type MapItem = {
   type?: 'incidents' | 'reports' | 'repairs'
 }
 
-function mapItem(layer: MapLayer, feature: Feature<Geometry>, index: number): MapItem {
+export function mapItem(layer: MapLayer, feature: Feature<Geometry>, index: number): MapItem {
   const props = feature.properties || {}
   const key = layer + ':' + (props.id ?? props.building_id ?? index) + ':' + index
   const label = String(props.label ?? props.name ?? props.code ?? layerNames[layer])
@@ -41,6 +41,24 @@ function mapItem(layer: MapLayer, feature: Feature<Geometry>, index: number): Ma
       ? [`Сигналов: ${props.report_count ?? 0}`, props.priority].filter(Boolean).join(' · ')
       : layerNames[layer]
   return { key, label, description, id, type }
+}
+
+export function mapPopup(item: MapItem, select: (item: MapItem) => void) {
+  const container = document.createElement('div')
+  const label = document.createElement('strong')
+  const info = document.createElement('p')
+  label.textContent = item.label
+  info.textContent = item.description
+  container.append(label, info)
+  if (item.id && item.type) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'table-link'
+    button.textContent = 'Открыть карточку'
+    button.addEventListener('click', () => select(item))
+    container.append(button)
+  }
+  return container
 }
 
 export function drawLayers(map: L.Map, data: MapData, select: (item: MapItem) => void) {
@@ -76,21 +94,7 @@ export function drawLayers(map: L.Map, data: MapData, select: (item: MapItem) =>
       onEachFeature: (feature, shape) => {
         const item = mapItem(layer, feature, points.length)
         points.push(item)
-        const container = document.createElement('div')
-        const label = document.createElement('strong')
-        const info = document.createElement('p')
-        label.textContent = item.label
-        info.textContent = item.description
-        container.append(label, info)
-        if (item.id && item.type) {
-          const button = document.createElement('button')
-          button.type = 'button'
-          button.className = 'table-link'
-          button.textContent = 'Открыть карточку'
-          button.addEventListener('click', () => select(item))
-          container.append(button)
-        }
-        shape.bindPopup(container)
+        shape.bindPopup(mapPopup(item, select))
       },
     }).addTo(group)
     items.push(...points)

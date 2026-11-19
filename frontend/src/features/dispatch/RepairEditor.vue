@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { computed, toRef } from 'vue'
+import AppSelect from '../../components/AppSelect.vue'
+import { serviceOptions } from '../../lib/selectOptions'
 import type { Repair } from '../../shared/dispatchTypes'
-import { services } from '../../shared/labels'
 import AddressSearch from '../address/AddressSearch.vue'
 import { stateLabel, stateStyle } from './queueLabels'
 import { useRepairForm } from './repairForm'
 import RepairSummary from './RepairSummary.vue'
-
 const props = defineProps<{ repair: Repair | null }>()
 const emit = defineEmits<{ refresh: []; saved: [repair: Repair] }>()
 const {
@@ -28,8 +28,12 @@ const {
   () => emit('refresh'),
   (item) => emit('saved', item),
 )
+const repairTypes = [
+  { value: 'PLANNED', label: 'Плановый' },
+  { value: 'EMERGENCY', label: 'Аварийный' },
+] as const
+const states = computed(() => options.value.map((value) => ({ value, label: stateLabel(value) })))
 </script>
-
 <template>
   <div class="stack">
     <div>
@@ -50,28 +54,17 @@ const {
         Запись изменилась. Отмените редактирование, чтобы открыть её текущую версию.
       </p>
       <div class="form-grid">
-        <label class="field"
-          >Услуга
-          <select v-model="draft.service" :disabled="busy">
-            <option v-for="(name, key) in services" :key="key" :value="key">
-              {{ name }}
-            </option>
-          </select>
+        <label class="field">
+          Услуга
+          <AppSelect v-model="draft.service" :options="serviceOptions" :disabled="busy" aria-label="Услуга" />
         </label>
-        <label class="field"
-          >Тип
-          <select v-model="draft.type" :disabled="busy">
-            <option value="PLANNED">Плановый</option>
-            <option value="EMERGENCY">Аварийный</option>
-          </select>
+        <label class="field">
+          Тип
+          <AppSelect v-model="draft.type" :options="repairTypes" :disabled="busy" aria-label="Тип" />
         </label>
-        <label class="field"
-          >Статус
-          <select v-model="draft.status" :disabled="busy">
-            <option v-for="state in options" :key="state" :value="state">
-              {{ stateLabel(state) }}
-            </option>
-          </select>
+        <label class="field">
+          Статус
+          <AppSelect v-model="draft.status" :options="states" :disabled="busy" aria-label="Статус" />
         </label>
         <label class="field">
           Источник сведений
@@ -92,7 +85,13 @@ const {
         </label>
         <label v-if="draft.status === 'COMPLETED'" class="field"
           >Фактическое завершение (Самара)
-          <input v-model="draft.actual_completed_at" type="datetime-local" required :disabled="busy" />
+          <input
+            v-model="draft.actual_completed_at"
+            type="datetime-local"
+            step="0.001"
+            required
+            :disabled="busy"
+          />
         </label>
       </div>
       <label class="field"

@@ -1,6 +1,6 @@
 import re
 
-VERSION = "ru-1.1.0"
+VERSION = "ru-1.2.0"
 
 HEATING = re.compile(
     r"\b(?:отоплени[еяюим]|радиатор\w*|батаре[яеию]\w*|теплоснабжени\w*)\b"
@@ -8,6 +8,12 @@ HEATING = re.compile(
 HOT_WATER = re.compile(
     r"\b(?:гвс|горяч\w*\s+(?:вод\w*|кран\w*)|горяч\w*\s+водоснабжени\w*)\b"
 )
+POWER = re.compile(
+    r"\b(?:электричеств\w*|электроснабжени\w*|электроэнерги\w*|"
+    r"(?:нет|пропал\w*|отключ\w*)\s+свет\w*)\b"
+)
+COLD_WATER = re.compile(r"\b(?:хвс|холодн\w*\s+(?:вод\w*|водоснабжени\w*))\b")
+WASTEWATER = re.compile(r"\b(?:канализац\w*|водоотведени\w*|сточн\w*\s+вод\w*)\b")
 NORMAL_HEATING = re.compile(
     r"\b(?:батаре[яеию]\w*|радиатор\w*)\s+(?:уже\s+)?"
     r"(?:не\s+холодн\w*|нормальн\w*|горяч\w*|тепл\w*)\b"
@@ -21,11 +27,18 @@ NORMAL_WATER = re.compile(
 
 def classify(description):
     normalized = " ".join(re.findall(r"\w+", description.casefold().replace("ё", "е")))
-    heating = bool(HEATING.search(NORMAL_HEATING.sub(" ", normalized)))
-    water = bool(HOT_WATER.search(NORMAL_WATER.sub(" ", normalized)))
-    if heating == water:
-        return None
-    return "HEATING" if heating else "HOT_WATER"
+    detected = [
+        service
+        for service, pattern, text in (
+            ("HEATING", HEATING, NORMAL_HEATING.sub(" ", normalized)),
+            ("HOT_WATER", HOT_WATER, NORMAL_WATER.sub(" ", normalized)),
+            ("POWER", POWER, normalized),
+            ("COLD_WATER", COLD_WATER, normalized),
+            ("WASTEWATER", WASTEWATER, normalized),
+        )
+        if pattern.search(text)
+    ]
+    return detected[0] if len(detected) == 1 else None
 
 
 def classify_report(report):

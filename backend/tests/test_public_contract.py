@@ -3,7 +3,7 @@ from django.test import Client
 
 
 @pytest.mark.django_db
-def test_report_requires_csrf_and_a_known_session():
+def test_report_requires_csrf_and_a_resident_account():
     client = Client(enforce_csrf_checks=True)
     url = "/api/v1/public/reports"
     response = client.post(url, {}, content_type="application/json")
@@ -11,25 +11,26 @@ def test_report_requires_csrf_and_a_known_session():
 
     prepared = client.get("/api/v1/public/session")
     assert prepared.status_code == 200
-    assert "reporter_session" in prepared.cookies
     csrf = prepared.json()["csrf_token"]
-    del client.cookies["reporter_session"]
     response = client.post(
         url, {}, content_type="application/json", HTTP_X_CSRFTOKEN=csrf
     )
-    assert response.status_code == 400
-    assert response.json()["code"] == "SESSION_REQUIRED"
+    assert response.status_code == 401
+    assert response.json()["code"] == "AUTH_REQUIRED"
 
 
 @pytest.mark.django_db
-def test_report_rejects_oversized_request_before_it_creates_signal(demo):
+def test_report_rejects_oversized_request_before_it_creates_signal(
+    demo, resident_client
+):
     from reports.models import Report
 
-    client = Client(enforce_csrf_checks=True)
+    client = resident_client(demo[0])
     csrf = client.get("/api/v1/public/session").json()["csrf_token"]
     body = {
         "building_id": demo[0].pk,
         "description": "Батареи холодные",
+        "service": "HEATING",
         "ignored": "x" * 33000,
     }
     response = client.post(
@@ -46,10 +47,11 @@ def test_report_rejects_oversized_request_before_it_creates_signal(demo):
 @pytest.mark.django_db
 def test_confirmation_does_not_reserve_a_key_and_identical_resubmission_reuses_link(
     demo,
+    resident_client,
 ):
     from reports.models import Report
 
-    client = Client(enforce_csrf_checks=True)
+    client = resident_client(demo[0])
     csrf = client.get("/api/v1/public/session").json()["csrf_token"]
     body = {
         "building_id": demo[0].pk,
@@ -94,6 +96,11 @@ def test_confirmation_does_not_reserve_a_key_and_identical_resubmission_reuses_l
         ("батареи не холодные, проблема с горячей водой", "HOT_WATER"),
         ("нет воды", None),
         ("всё отключили", None),
+        ("Нет света в подъезде", "POWER"),
+        ("Отключили электричество", "POWER"),
+        ("Нет холодной воды", "COLD_WATER"),
+        ("Засорилась канализация", "WASTEWATER"),
+        ("Нет света и холодной воды", None),
         ("нет отопления и горячей воды", None),
     ],
 )

@@ -1,0 +1,86 @@
+@media (max-width: 760px) {
+  .queue-panel {
+    padding: 1rem;
+  }
+  .queue-table {
+    display: block;
+  }
+  .queue-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .queue-table tbody {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .queue-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem;
+  }
+  .queue-table tbody :is(th, td) {
+    min-width: 0;
+    border: 0;
+    padding: 0.4rem;
+    overflow-wrap: anywhere;
+  }
+  .queue-table th[scope='row'] {
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.25rem;
+  }
+  .queue-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .queue-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .queue-table .row-check {
+    min-height: 44px;
+  }
+  .queue-table .row-check input {
+    width: 22px;
+    height: 22px;
+  }
+  .queue-table .table-link {
+    display: block;
+    min-height: 44px;
+    width: 100%;
+  }
+  .queue-header {
+    align-items: start;
+  }
+  .filter-panel summary span {
+    display: none;
+  }
+  .workspace-grid.map-visible {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .details-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .filters {
+    padding: 0.65rem;
+  }
+  .filters .field {
+    flex-basis: calc(50% - 0.65rem);
+    min-width: 0;
+  }
+  .pagination {
+    justify-content: space-between;
+  }
+}
