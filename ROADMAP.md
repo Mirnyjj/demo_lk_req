@@ -344,3 +344,18 @@ https://www.shadcn-vue.com/
 Отдельно workflow не смог загрузить artifacts из-за исчерпанной GitHub storage quota. Шаг upload теперь `continue-on-error: true`, чтобы quota не блокировала итог CI при успешных проверках. Артефакты при этом могут оставаться недоступны, пока квота не освободится.
 
 Новый полный запуск на commit `27ec047117367a12955b9e2c143bac682080383f`: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45773313620. **Статус исправления и полного CI пока ожидает подтверждения этого запуска.** Не считать A-05 закрытым до зелёного результата.
+
+
+## A-06 — WebSocket устойчивость: исправлено, без обязательного 30s REST polling (26.11.2026)
+
+Решение: **не выполнять REST polling каждые 30 секунд при активном WebSocket**. Оставить REST fallback только на период недоступности сокета (15 секунд), heartbeat ping/pong, exponential reconnect backoff, resync при восстановлении соединения и при возврате вкладки в видимую область. Это уменьшает лишний трафик и не создаёт регулярную нагрузку на API при здоровом соединении.
+
+В ходе проверки обнаружен отдельный реальный дефект: событие браузера `online` безусловно пересоздавало WebSocket даже при активном соединении; несколько online-событий во время CONNECTING создавали лишние сокеты. Добавлены два регрессионных теста, RED подтверждён GitHub Actions; обработчик `online` теперь синхронизирует состояние без пересоздания активного соединения, а флаг `connecting` предотвращает параллельные подключения.
+
+Файлы: `frontend/src/widgets/dispatch-workspace/model/useLive.ts`, `frontend/tests/live-refresh.test.ts`.
+
+Проверка: run 11 https://github.com/Mirnyjj/demo_lk_req/actions/runs/45774945622 — полный **success**: backend 81 passed, frontend Vitest 38/38, TypeScript/lint/Prettier/build, OpenAPI validation, Docker build + Compose start, demo seed, HTTP smoke, Playwright 17/17, artifact upload и cleanup.
+
+Остаточный риск: нет server-side sequence/ack cursor для обнаружения единичного потерянного Channels-сообщения при живом сокете. Сейчас пропуск восстанавливается при следующем reconnect, online/visibility resync или ручном обновлении. Отдельно оценить cursor-based reconciliation; не возвращать polling по фиксированному интервалу без измерений.
+
+**Статус A-06:** обработка online/reconnect стабилизирована; 30-секундный polling не вводился. Остаточный риск пропуска сообщения без разрыва соединения документирован.
