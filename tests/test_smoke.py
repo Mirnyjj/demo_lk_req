@@ -3,7 +3,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from tools.smoke import SmokeFailure, check_endpoint
+from tools.smoke import SmokeFailure, check_endpoint, check_security_headers
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -13,6 +13,10 @@ class Handler(BaseHTTPRequestHandler):
             b"invalid" if self.path == "/broken" else json.dumps({"ok": True}).encode()
         )
         self.send_response(status)
+        if self.path != "/missing-security":
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
         self.wfile.write(body)
 
@@ -43,6 +47,11 @@ class SmokeTests(unittest.TestCase):
 
     def test_allows_explicit_expected_error_status(self):
         self.assertEqual(check_endpoint(self.base, "/unavailable", 503), {"ok": True})
+
+    def test_checks_required_security_headers(self):
+        check_security_headers(self.base, "/healthy")
+        with self.assertRaises(SmokeFailure):
+            check_security_headers(self.base, "/missing-security")
 
     def test_rejects_invalid_success_response(self):
         with self.assertRaises(SmokeFailure):
