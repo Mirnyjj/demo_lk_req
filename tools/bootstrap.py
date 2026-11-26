@@ -26,7 +26,8 @@ def write_environment(root: Path) -> bool:
         "DADATA_RESOLVE_SESSION_LIMIT": "5",
         "DADATA_RESOLVE_RATE_WINDOW_SECONDS": "600",
         "DJANGO_SECRET_KEY": secrets.token_urlsafe(48),
-        "DJANGO_DEBUG": "1",
+        "DJANGO_DEBUG": "0",
+        "DJANGO_COOKIE_SECURE": "0",
         "DJANGO_ALLOWED_HOSTS": "127.0.0.1,localhost,web,testserver",
         "DJANGO_CSRF_TRUSTED_ORIGINS": (
             "http://127.0.0.1:5173,http://localhost:5173,"
