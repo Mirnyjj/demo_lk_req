@@ -136,4 +136,4 @@ def test_successful_login_resets_failed_attempts():
         HTTP_X_CSRFTOKEN=csrf,
     )
     assert blocked.status_code == 429
-    assert blocked["Retry-After"] == "900"
+    assert blocked.headers.get("Retry-After") == "900"
