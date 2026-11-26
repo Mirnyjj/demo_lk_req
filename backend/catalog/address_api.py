@@ -10,6 +10,7 @@ from config.api import ApiView, no_store, read
 from config.errors import ApiFailure
 
 from .address_coverage import AddressUnresolved
+from .address_rate_limit import enforce_address_rate_limit
 from .address_resolution import (
     InvalidSuggestion,
     resolve_suggestion,
@@ -85,6 +86,7 @@ class AddressResolveView(PublicAddressApi):
     @extend_schema(request=ResolveBody, responses=AddressResponse)
     def post(self, request):
         body = read(ResolveBody, request.data)
+        enforce_address_rate_limit(request, "resolve")
         try:
             return Response(resolve_suggestion(body["suggestion"], address_provider()))
         except InvalidSuggestion:
