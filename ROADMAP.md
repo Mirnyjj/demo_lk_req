@@ -87,7 +87,7 @@
 | --- | --- | --- | --- |
 | P-01 | Действующий ключ Яндекс JS API: текущий даёт 403 `Invalid api key` | 19.11, review-feedback | Отложено пользователем |
 | P-02 | Приёмка AC-01–AC-41 с результатом по каждому AC | Этап 6, heat-dispatcher-mvp tasks 3–6 | Не выполнена |
-| P-03 | Нагрузочный прогон §10 (20 пользователей, 500 домов, 10 000 сигналов, p95) | Этап 6 | Не выполнен; `seed_load`/`tools/load*.py` есть |
+| P-03 | Нагрузочный прогон §10 (20 пользователей, 500 домов, 10 000 сигналов, p95) | Этап 6 | Частичный CI baseline: 20 users/500 buildings/10k архивных reports; search p95 261 мс и processing 0.873 с проходят, POST p95 864 мс > 800 мс; lock observer видит до 16 advisory waiters. Не production SLO, 10k сигналов архивные. |
 | P-04 | Фактический запуск Jenkins pipeline | Этап 6 | Не выполнен |
 | P-05 | `python tools/quality.py backend` падает на пути с пробелом (`No environment file found at: Desktopmvp.env`) | 19.11, «Сохранение адресов ремонта» | Не исправлено: [tools/quality.py](tools/quality.py) по-прежнему передаёт абсолютный путь `.env` |
 | P-06 | Точное соответствие стилю samara.esplus.ru не подтверждено (сайт недоступен из среды) | 19.11 | Открыто |
@@ -109,7 +109,7 @@
 - **A-05 (В) Смешанный текст классифицировался однозначно — исправлено и проверено.** Обе комбинации «горячей и холодной воды» и «холодной и горячей воды» теперь дают неоднозначный результат. RED подтверждён исходным CI; регрессионные тесты включены. Полный CI run 11: backend pytest 81 passed.
 - **A-06 (С) Устойчивость live-обновлений — проверено, обязательный 30-секундный REST polling не вводить.** WebSocket остаётся основным транспортом, REST fallback работает при потере соединения. Исправлен race/churn события `online`: активный сокет не пересоздаётся, повторные `online` при CONNECTING не создают параллельных соединений. Регрессионные тесты и полный CI run 11 прошли (Vitest 38/38, Playwright 17/17). Остаточный риск единичного пропуска Channels-события без sequence/ack cursor вынесен в отдельное архитектурное улучшение.
 - **A-07 (С) Уникальность маршрута открытого инцидента — проверено полным CI.** Частичный UNIQUE на `Incident(building, service)` некорректен: один инцидент может охватывать несколько домов. `IncidentBucket` с DB UNIQUE(building, service) и общей транзакционной advisory lock сохраняет маршрутизацию. PostgreSQL assertions concurrency/merge/resolve/reopen прошли; полный CI run 50: backend 88 passed, frontend 38 passed, Playwright 17 passed. Production schema/code не менялись.
-- **A-08 (С) Глобальная блокировка сериализует все записи.** `lock_dispatch()` захватывает одну блокировку в submit, processing, оконном пересчёте, ремонтах, admin и регистрации домов. Корректность проще, но каждый POST жителя ждёт worker и пересчёт всех открытых инцидентов раз в 15 секунд. Цели p95 POST 800 мс/95% за 5 с не измерены (P-03); если нагрузка не пройдёт, перейти к блокировкам по bucket из §6.1.
+- **A-08 (С) Глобальная блокировка — измеренный bottleneck.** В CI профиле 20 users/500 buildings/10k archived reports POST p95 864 мс при цели ≤800 мс; pg_stat_activity фиксировал до 16 ожидателей advisory lock и max advisory query age 550.7 мс, других lock waiters не наблюдалось. Search p95 261 мс и processing p95 0.873 с / 100% за 5 с проходят. Это CI baseline, не production SLO. Не заменять lock механически: multi-building merge/repair требуют детерминированного порядка нескольких bucket locks; отдельно учесть per-IP rate lock и repair matching. До PostgreSQL concurrency/deadlock tests production lock не менять.
 - **A-10 (Н) Регистрация возможна без услуг и по необслуживаемому дому.** `services` в [residents/serializers.py](backend/residents/serializers.py) допускает пустой список, `validate_services([])` проходит; дом из DaData без услуг тоже принимается. Житель получает ЛК, в котором нельзя подать обращение. Требовать минимум одну услугу или явно показывать «адрес не обслуживается».
 - **A-11 (Н) Л/С предсказуем.** `account_number = f"{user.pk:012d}"` ([residents/service.py](backend/residents/service.py)) раскрывает порядок и число учётных записей. Для MVP допустимо; при пилоте — случайный номер с проверкой уникальности.
 
@@ -371,3 +371,27 @@ https://www.shadcn-vue.com/
 - миграционный тест уже проверяет маршруты после переноса исторических многодомовых данных.
 
 **Статус:** закрыто по результату полного CI run 50 https://github.com/Mirnyjj/demo_lk_req/actions/runs/45779062876: backend 88 passed, frontend 38 passed, OpenAPI, Docker/Compose, smoke и Playwright 17 passed. Production code/schema не менялись.
+
+
+## A-08 / P-03 — первый измеренный профиль и advisory lock contention (26.11.2026)
+
+Отдельный workflow `.github/workflows/performance-profile.yml` запущен на GitHub Actions. Профиль создаёт 500 домов и 10 000 архивных отчётов, регистрирует 20 resident users, затем выполняет 100 поисков адреса и 20 отправок обращений.
+
+Результат run 5: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45781210500
+- search p95: **261.194 мс** (цель ≤500 мс — проходит);
+- POST p95: **864.348 мс** (цель ≤800 мс — не проходит на 64 мс);
+- processing p95: **0.873 с**, 100% обработано за 5 с (цель ≥95% — проходит);
+- PostgreSQL observer (sampling 50 мс): до **16 advisory lock waiters**, max advisory query age **550.7 мс**, прочих lock waiters не наблюдалось.
+
+Повторные профили показывали POST p95 988.244, 995.921 и 919.300 мс; run 5 с barrier и lock observer — 864.348 мс. Поиск и обработка во всех замерах укладывались в целевые значения. Все 20 новых обращений были обработаны и связаны с инцидентом.
+
+**Вывод:** глобальная advisory lock — существенный источник сериализации в этом CI-профиле. Но замер сделан на одном GitHub runner/IP, а 10k seeded reports архивные; его нельзя считать production SLO или полной приёмкой сценария 10k активных сигналов. Новых production изменений не вносилось.
+
+**Следующий безопасный шаг:** подготовить отдельный дизайн lock decomposition:
+1. bucket locks `(building, service)` для обработки обращений;
+2. детерминированная сортировка bucket IDs для merge и операций ремонта, затрагивающих несколько домов;
+3. отдельное решение для per-IP rate-limit row lock;
+4. явная защита согласованности repair matching при параллельной отправке обращения и изменении ремонта;
+5. PostgreSQL tests на same-bucket concurrency, different-bucket parallelism, merge-vs-resolve, repair-vs-submit и deadlock prevention.
+
+До выполнения этого набора тестов глобальную блокировку не удалять и не ослаблять.
