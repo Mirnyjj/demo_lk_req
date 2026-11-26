@@ -42,3 +42,55 @@ def test_outbox_retention_purges_only_old_sent_events_and_keeps_dedupe_keys(
 
     assert enqueue(OutboxEvent.Type.ENTITY_CHANGED, "report", old_id, 1, now) is None
     assert not OutboxEvent.objects.filter(event_key=old.event_key).exists()
+
+@pytest.mark.django_db
+def test_retention_keeps_sent_report_event_until_revision_is_terminal(
+    demo, send_report, settings
+):
+    from events.models import OutboxEvent
+    from events.tasks import purge_outbox
+    from reports.models import Report
+
+    settings.OUTBOX_FAST_DELIVERY = False
+    send_report(demo[0], "outbox-retention-report")
+    report = Report.objects.get()
+    event = OutboxEvent.objects.get(type=OutboxEvent.Type.PROCESS_REPORT)
+    now = timezone.now()
+    OutboxEvent.objects.filter(pk=event.pk).update(
+        state=OutboxEvent.State.SENT, sent_at=now - timedelta(days=31)
+    )
+
+    assert purge_outbox(now=now) == 0
+    assert OutboxEvent.objects.filter(pk=event.pk).exists()
+    assert report.processed_revision == 0
+
+
+@pytest.mark.django_db
+def test_retention_keeps_sent_repair_event_until_revision_is_terminal(
+    demo, settings
+):
+    from events.models import OutboxEvent
+    from events.tasks import purge_outbox
+    from repairs.service import save_repair
+
+    settings.OUTBOX_FAST_DELIVERY = False
+    repair = save_repair(
+        {
+            "service": "HEATING",
+            "type": "EMERGENCY",
+            "description": "Работы",
+            "source": "Демо",
+            "building_ids": [demo[0].pk],
+        }
+    )
+    event = OutboxEvent.objects.get(
+        type=OutboxEvent.Type.PROCESS_REPAIR, entity_id=repair.pk
+    )
+    now = timezone.now()
+    OutboxEvent.objects.filter(pk=event.pk).update(
+        state=OutboxEvent.State.SENT, sent_at=now - timedelta(days=31)
+    )
+
+    assert purge_outbox(now=now) == 0
+    assert OutboxEvent.objects.filter(pk=event.pk).exists()
+    assert repair.processed_version == 0
