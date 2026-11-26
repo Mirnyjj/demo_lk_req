@@ -220,3 +220,10 @@
 - OpenAPI validation, Docker build, Compose startup, demo seed, HTTP smoke, Playwright **17 passed**, artifact upload и cleanup — success.
 
 Вывод: отдельный partial unique index на Incident не нужен и опасен для многодомовой модели. DB UNIQUE(building, service) на IncidentBucket вместе с общей транзакционной advisory lock обеспечивает корректную маршрутизацию во всех проверенных application paths. A-07 закрыт без изменения production schema и бизнес-логики.
+
+
+## Full CI после обновления нагрузочного генератора (26.11.2026)
+
+Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным workflow run 57: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45781210490 — **success**. Backend pytest **88 passed**, frontend Vitest **38 passed**, OpenAPI validation, Docker build/Compose, demo seed, HTTP smoke, Playwright **17 passed**, artifacts и cleanup успешны.
+
+Отдельный Performance Profile run 5 на том же commit завершился `failure` только из-за целевого порога POST p95 (864.348 мс при цели ≤800 мс); сам генератор, регистрация resident users, создание датасета 500/10k и сбор lock wait metrics отработали. Это измерительный результат, не общий CI failure.
