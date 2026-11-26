@@ -4,6 +4,7 @@ import argparse
 import json
 import platform
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -27,11 +28,12 @@ def main() -> int:
         parser.error(
             "Run seed_demo and seed_load before measuring the acceptance profile"
         )
+    start_barrier = Barrier(args.users)
     with ThreadPoolExecutor(max_workers=args.users) as pool:
         outcomes = list(
             pool.map(
                 lambda index: user_requests(
-                    index, args.base_url, args.searches_per_user
+                    index, args.base_url, args.searches_per_user, start_barrier
                 ),
                 range(args.users),
             )
