@@ -404,3 +404,8 @@ https://www.shadcn-vue.com/
 ## P-02 — первичная трассировка AC-01–AC-41 (26.11.2026)
 
 Создана `docs/acceptance-matrix.md`: каждому исходному AC сопоставлены найденные тесты и явные пробелы. Это инвентаризация доказательств, не отметка о прохождении всех критериев. AC-14 отражает принятое решение по WS fallback; AC-41 отмечен устаревшим после отмены зон. Полная приёмка остаётся открытой до проверки assertions, пробелов и отдельной нагрузочной/браузерной приёмки.
+
+
+## A-08 / P-03 — проект декомпозиции advisory locks (26.11.2026)
+
+Создан `docs/advisory-lock-decomposition.md`. Зафиксированы измеренные показатели, bucket-lock protocol, multi-bucket ordering, repair/submit and merge/resolve race requirements, отдельная изоляция IP rate-limit locks и TDD matrix. Это design proposal: production locking не менялся. Следующий этап — реализовать RED PostgreSQL tests для независимых buckets и многоблочных операций, затем менять locking минимальными шагами.
