@@ -1,4 +1,4 @@
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from rest_framework import serializers
 
 from catalog.choices import Service
@@ -40,7 +40,14 @@ def _state_filter(values, permitted):
 
 
 def incident_results(filters):
-    query = Incident.objects.select_related("building__district", "assignee")
+    query = Incident.objects.select_related("building__district", "assignee").prefetch_related(
+        Prefetch(
+            "memberships",
+            queryset=IncidentMembership.objects.select_related(
+                "original_building__district"
+            ),
+        )
+    )
     state = filters.get("state")
     if state is None:
         query = query.filter(state__in=OPEN_STATES)
