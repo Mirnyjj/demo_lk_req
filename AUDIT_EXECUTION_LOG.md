@@ -283,3 +283,12 @@ Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным 
 4. При failure исправлять причину и повторять полный CI.
 5. Пользователю сообщать о завершении только после подтверждённого success; при объективном блокере честно сообщать о нём.
 6. В финальном отчёте давать ссылку на успешный run и SHA.
+
+
+## A-03 — Redis fail-closed для входа (26.11.2026)
+
+- RED подтверждён: при недоступном Redis оба login endpoint продолжали аутентификацию и отвечали 401/200, то есть обходили обязательный rate limiter.
+- `reserve_login_attempt` теперь возвращает явный 503 `LOGIN_RATE_LIMIT_UNAVAILABLE` при `RedisError`; аутентификация не запускается без доступного хранилища счётчиков.
+- Регрессионный тест параметризован для `/api/v1/session/login` и `/api/v1/resident/login`, проверяет HTTP 503 и код отказа.
+- Успешный вход по-прежнему очищает счётчик. Если Redis отказывает только на этапе очистки, warning сохраняется, старый счётчик истечёт по TTL; это может временно ограничить пользователя, но не создаёт fail-open обхода.
+- Полный GitHub Actions run 93: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45789742427 — success на commit `30616529b7b31e5d4f7e0382fdf20d839ce59945`. Backend pytest 98 passed; frontend 38 passed; Playwright 17 passed; Ruff, OpenAPI, Docker/Compose, seed, HTTP smoke, artifacts и cleanup — success.
