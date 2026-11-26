@@ -88,3 +88,21 @@ it('событие online восстанавливает соединение и
   await vi.advanceTimersByTimeAsync(1_000)
   expect(TestSocket.instances).toHaveLength(2)
 })
+
+
+it('не пересоздаёт активный сокет при online и сверяет состояние', () => {
+  const app = mountLive()
+  window.dispatchEvent(new Event('online'))
+  expect(TestSocket.instances).toHaveLength(1)
+  expect(app.requests()).toBe(2)
+  app.view.unmount()
+})
+
+it('не создаёт несколько сокетов при повторных online во время подключения', () => {
+  const app = mountLive()
+  app.socket.close()
+  window.dispatchEvent(new Event('online'))
+  window.dispatchEvent(new Event('online'))
+  expect(TestSocket.instances).toHaveLength(2)
+  app.view.unmount()
+})
