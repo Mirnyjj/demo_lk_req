@@ -118,6 +118,7 @@ def test_successful_login_resets_failed_attempts():
         HTTP_X_CSRFTOKEN=csrf,
     )
     assert signed_in.status_code == 200
+    csrf = client.get("/api/v1/public/session").json()["csrf_token"]
 
     for _ in range(5):
         response = client.post(
