@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from config.errors import ApiFailure
 from dispatch.actions import apply_action
 from dispatch.merge import merge_incidents
-from dispatch.models import Incident, IncidentMembership
+from dispatch.models import Incident, IncidentBucket, IncidentMembership
 from reports.models import Report
 from reports.processing import process_report
 from reports.revisions import change_report
@@ -47,6 +47,12 @@ def test_merge_routes_late_source_report_and_frees_address_after_resolution(
 ):
     source, target = groups(demo, send_report)
     target = merge(source, target)
+    buckets = IncidentBucket.objects.filter(
+        building_id__in=[source.building_id, target.building_id],
+        service=target.service,
+    )
+    assert buckets.count() == 2
+    assert set(buckets.values_list("incident_id", flat=True)) == {target.pk}
     send_report(source.building, "late-source")
     late = Report.objects.latest("received_at")
     process_report(late.pk, late.processing_revision)
@@ -58,6 +64,7 @@ def test_merge_routes_late_source_report_and_frees_address_after_resolution(
     apply_action(
         target.pk, "resolve", {"version": target.version, "reason": "Проверено"}, None
     )
+    assert buckets.filter(incident__isnull=False).count() == 0
     for index in range(3):
         send_report(source.building, f"new-source-{index}")
         report = Report.objects.latest("received_at")
@@ -65,7 +72,12 @@ def test_merge_routes_late_source_report_and_frees_address_after_resolution(
         assert Incident.objects.filter(
             building=source.building, state="OPEN"
         ).count() == (index == 2)
-    assert Incident.objects.get(building=source.building, state="OPEN").vote_count == 3
+    reopened = Incident.objects.get(building=source.building, state="OPEN")
+    assert reopened.vote_count == 3
+    bucket = IncidentBucket.objects.get(
+        building=source.building, service=source.service
+    )
+    assert bucket.incident_id == reopened.pk
 
 
 def test_reclassifying_moved_report_updates_actual_merge_target(demo, send_report):
