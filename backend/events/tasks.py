@@ -32,6 +32,7 @@ def purge_outbox(*, now=None):
         Q(processed_revision__gte=OuterRef("revision"))
         | Q(processing_revision__gt=OuterRef("revision"))
         | Q(failed_revision=OuterRef("revision"))
+        | Q(cluster_excluded_reason__isnull=False)
     )
     repair_terminal = RepairWork.objects.filter(pk=OuterRef("entity_id")).filter(
         Q(processed_version__gte=OuterRef("revision"))

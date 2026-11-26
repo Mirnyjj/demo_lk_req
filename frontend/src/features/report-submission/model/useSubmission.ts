@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isResidentSessionError } from '@/entities/session'
 import {
   ApiError,
   csrfToken,
@@ -38,7 +39,7 @@ function save(storageKey: string, attempt: Attempt | null) {
   }
 }
 
-export function useSubmission(accountId?: number) {
+export function useSubmission(accountId?: number, onSessionExpired?: (cause: unknown) => void) {
   const storageKey = 'heat-dispatcher.pending-report:' + (accountId ?? 'anonymous')
   const pending = ref<Attempt | null>(restore(storageKey))
   const busy = ref(false)
@@ -58,6 +59,13 @@ export function useSubmission(accountId?: number) {
     save(storageKey, null)
   }
 
+  function retryExpired() {
+    if (!pending.value || Date.now() - pending.value.started < day) return false
+    expired.value = true
+    error.value = 'Срок повтора истёк. Для отправки начните новое сообщение.'
+    return true
+  }
+
   async function send(body: ReportInput, address?: Address) {
     if (busy.value) return null
     error.value = ''
@@ -68,11 +76,7 @@ export function useSubmission(accountId?: number) {
       service_choice_confirmed: body.service_choice_confirmed,
       confirmation_token: body.confirmation_token,
     }
-    if (pending.value && Date.now() - pending.value.started >= day) {
-      expired.value = true
-      error.value = 'Срок повтора истёк. Для отправки начните новое сообщение.'
-      return null
-    }
+    if (retryExpired()) return null
     if (pending.value && JSON.stringify(normalizedBody) !== JSON.stringify(pending.value.body)) {
       error.value = 'Повторите исходную отправку, чтобы узнать её результат.'
       return null
@@ -80,8 +84,10 @@ export function useSubmission(accountId?: number) {
 
     busy.value = true
     confirmation.value = null
+    let submitted = false
     try {
       const csrf = await csrfToken()
+      if (retryExpired()) return null
       const attempt = pending.value || {
         key: crypto.randomUUID(),
         started: Date.now(),
@@ -90,6 +96,7 @@ export function useSubmission(accountId?: number) {
       }
       pending.value = attempt
       save(storageKey, attempt)
+      submitted = true
       const result = await request<ReportStatus>('/public/reports', {
         method: 'POST',
         body: attempt.body,
@@ -103,11 +110,13 @@ export function useSubmission(accountId?: number) {
       return result
     } catch (cause) {
       const code = cause instanceof ApiError ? cause.payload.code : undefined
-      const wasUncertain = uncertainty.value
+      const sessionExpired = isResidentSessionError(cause)
       const knownFailure =
+        submitted &&
+        !sessionExpired &&
         cause instanceof ApiError &&
         cause.status < 500 &&
-        (!wasUncertain || (cause.status === 400 && code !== 'SESSION_REQUIRED')) &&
+        (!uncertainty.value || (cause.status === 400 && code !== 'SESSION_REQUIRED')) &&
         code !== 'IDEMPOTENCY_CONFLICT'
       if (knownFailure) {
         pending.value = null
@@ -116,7 +125,8 @@ export function useSubmission(accountId?: number) {
       } else if (pending.value) {
         uncertainty.value = true
       }
-      if (cause instanceof ApiError && code === 'SERVICE_CONFIRMATION_REQUIRED') {
+      if (sessionExpired) onSessionExpired?.(cause)
+      if (submitted && cause instanceof ApiError && code === 'SERVICE_CONFIRMATION_REQUIRED') {
         const { suggested_service: service, confirmation_token: token } = cause.payload
         if (
           token &&
@@ -136,14 +146,5 @@ export function useSubmission(accountId?: number) {
     }
   }
 
-  return {
-    pending,
-    busy,
-    uncertain,
-    expired,
-    confirmation,
-    error,
-    send,
-    startNew,
-  }
+  return { pending, busy, uncertain, expired, confirmation, error, send, startNew }
 }

@@ -29,7 +29,10 @@ const scale = ref<MapData['scale']>()
 const error = ref('')
 const loading = ref(false)
 const staff = useStaff()
-const { viewport, bounds, provider, showLocal, showYandex } = useMapViewport(container, () => props.bbox)
+const { viewport, bounds, provider, yandexUnavailable, showLocal, showYandex } = useMapViewport(
+  container,
+  () => props.bbox,
+)
 
 function open({ incident_ids, report_ids }: HeatmapFeature['properties']) {
   if (props.view === 'reports' && report_ids.length) emit('select', 'reports', report_ids[0])
@@ -91,6 +94,9 @@ watch(
     <button v-else-if="provider === 'local'" type="button" class="table-link map-mode" @click="showYandex">
       Локальная схема · Загрузить Яндекс Карты
     </button>
+    <p v-if="yandexUnavailable" role="status" class="notice warning">
+      Яндекс Карты недоступны. Открыта локальная схема.
+    </p>
     <p v-if="loading && !features.length" role="status" class="muted">Загружаем карту…</p>
     <p v-if="error" role="alert" class="notice error">{{ error }}</p>
     <div v-if="scale && !error" class="map-legend">

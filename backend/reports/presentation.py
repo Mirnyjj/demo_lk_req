@@ -94,6 +94,7 @@ def report_status(report, now):
         "public_status": status,
         "message": message,
         "completed_work": work_card(report.completed_repair, now)
+        | {"service": report.service}
         if report.completed_repair_id
         else None,
         "status_url": f"/report/{status_token(report)}",

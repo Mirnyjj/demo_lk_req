@@ -4,9 +4,12 @@ import { useRouter } from 'vue-router'
 
 import { useSubmission } from './useSubmission'
 
-export function useResidentForm(profile: Ref<ResidentProfile | null>) {
+export function useResidentForm(
+  profile: Ref<ResidentProfile | null>,
+  onSessionExpired?: (cause: unknown) => void,
+) {
   const router = useRouter()
-  const submission = useSubmission(profile.value?.id)
+  const submission = useSubmission(profile.value?.id, onSessionExpired)
   const attempt = submission.pending.value
   const address = ref<Address | null>(attempt?.address || profile.value?.address || null)
   const service = ref<Service | null>(attempt?.body.service || profile.value?.services[0] || null)
@@ -65,7 +68,7 @@ export function useResidentForm(profile: Ref<ResidentProfile | null>) {
   }
 
   function useSuggested(suggested: Service) {
-    if (!address.value?.services.includes(suggested)) return
+    if (!serviceOptions.value.includes(suggested)) return
     service.value = suggested
     void submit()
   }

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { getPage, type Incident } from '@/shared/api'
 
 import { useStaff } from '@/entities/session'
@@ -6,6 +6,12 @@ import { useStaff } from '@/entities/session'
 export function useMergeCandidates() {
   const staff = useStaff()
   const candidates = ref<Incident[]>([])
+  const candidateOptions = computed(() =>
+    candidates.value.map(({ id, building, effective_priority }) => ({
+      value: id,
+      label: `${building} · ${effective_priority} · ${id.slice(0, 8)}`,
+    })),
+  )
   const mergeError = ref('')
   const loadingCandidates = ref(false)
   let request: AbortController | undefined
@@ -45,5 +51,5 @@ export function useMergeCandidates() {
   }
 
   onBeforeUnmount(cancelCandidates)
-  return { candidates, mergeError, loadingCandidates, loadCandidates, cancelCandidates }
+  return { candidates, candidateOptions, mergeError, loadingCandidates, loadCandidates, cancelCandidates }
 }

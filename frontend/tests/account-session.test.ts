@@ -2,8 +2,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useStaff } from '../src/entities/session/model/useStaff'
 import { useResidentAccount } from '../src/entities/session/model/useResidentAccount'
+import { ApiError, type ResidentProfile } from '../src/shared/api'
 
-const profile = {
+const profile: ResidentProfile = {
   id: 7,
   username: 'resident',
   full_name: 'Иван Петров',
@@ -64,3 +65,49 @@ it.each(['login', 'logout'])('очищает профиль жителя при 
   else await session.signOut()
   expect(account.profile).toBeNull()
 })
+
+it('закрывает рабочую панель при отзыве роли и сохраняет её при ошибке CSRF', () => {
+  const session = useStaff()
+  const staff = { id: 2, username: 'dispatcher', name: 'Диспетчер', role: 'DISPATCHER' as const }
+  session.staff = staff
+  session.handleError(new ApiError(403, { code: 'CSRF_FAILED' }))
+  expect(session.staff).toEqual(staff)
+  expect(session.authRequired).toBe(false)
+
+  session.handleError(new ApiError(403, { code: 'FORBIDDEN' }))
+  expect(session.staff).toBeNull()
+  expect(session.authRequired).toBe(true)
+})
+
+it.each(['выход жителя', 'вход другого жителя', 'вход сотрудника'])(
+  'не принимает ответ проверки прежней сессии после операции «%s»',
+  async (operation) => {
+    const otherProfile = { ...profile, id: 8, account_number: '000000000008', username: 'other' }
+    let resolveCheck: ((value: Response) => void) | undefined
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/resident/profile'))
+        return new Promise<Response>((resolve) => (resolveCheck = resolve))
+      if (url.endsWith('/public/session')) return Response.json({ csrf_token: 'csrf' })
+      if (url.endsWith('/resident/login')) return Response.json(otherProfile)
+      if (url.endsWith('/resident/logout')) return new Response(null, { status: 204 })
+      if (url.endsWith('/session/login'))
+        return Response.json({ id: 2, username: 'dispatcher', name: 'Диспетчер', role: 'DISPATCHER' })
+      return Response.json({}, { status: 404 })
+    })
+    const account = useResidentAccount()
+    account.profile = profile
+    const checking = account.check()
+    await vi.waitFor(() => expect(resolveCheck).toBeTypeOf('function'))
+
+    const isResident = operation === 'вход другого жителя'
+    if (operation === 'выход жителя') await account.signOut()
+    else if (isResident) await account.signIn(otherProfile.username, 'test-password')
+    else await useStaff().signIn('dispatcher', 'test-password')
+
+    resolveCheck!(
+      isResident ? Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 }) : Response.json(profile),
+    )
+    expect(await checking).toBe(isResident)
+    expect(account.profile).toEqual(isResident ? otherProfile : null)
+  },
+)

@@ -40,7 +40,7 @@ PostgreSQL используется в runtime и интеграционных �
 
 ## Конфигурация Codex
 
-Инструкции репозитория находятся в AGENTS.md, настройки — в `.codex/config.toml`, навыки — в `.agents/skills/`. Основание: [руководство AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) и [конфигурация Codex](https://learn.chatgpt.com/docs/config-file/config-basic). Старые плагины, журнал вызовов Skill/Bash и settings.json не считаются совместимыми с Codex. Проверки выполняются командами проекта и проверяемым commit gate, а не наличием названия навыка в чужом формате журнала.
+Инструкции репозитория находятся в AGENTS.md, навыки — в `.agents/skills/`. `.codex/config.toml` был локальной настройкой адаптации; в текущей копии его нет, и выполнение проекта от него не зависит. Старые плагины, журнал вызовов Skill/Bash и settings.json не считаются совместимыми с Codex. Проверки выполняются командами проекта и проверяемым commit gate, а не наличием названия навыка в чужом формате журнала.
 
 ## TDD и конфигурация
 

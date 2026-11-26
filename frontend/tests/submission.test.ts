@@ -2,28 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useResidentForm } from '../src/features/report-submission/model/useResidentForm'
 import { useSubmission } from '../src/features/report-submission/model/useSubmission'
 import { ref } from 'vue'
-import type { ReportInput } from '../src/shared/api/public'
-
-const input: ReportInput = {
-  building_id: 101,
-  description: 'С утра холодные батареи',
-  service: 'HOT_WATER',
-  service_choice_confirmed: true,
-  confirmation_token: 'server-confirmation',
-}
-const report = {
-  public_status: 'RECEIVED',
-  message: 'Сообщение принято. Причина уточняется',
-  status_url: '/report/opaque-token',
-  service: 'HOT_WATER',
-  current_work: { kind: 'NONE', work: null },
-  planned_work: null,
-  completed_work: null,
-  has_overdue_start: false,
-  processing_delayed: false,
-  status_updated_at: '2026-11-18T07:00:00Z',
-  evaluated_at: '2026-11-18T07:00:00Z',
-}
+import { input, report } from './submission-fixtures'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
@@ -108,4 +87,46 @@ it('не восстанавливает попытку отправки друг
   expect(first.pending.value).not.toBeNull()
   expect(useSubmission(22).pending.value).toBeNull()
   expect(useSubmission(11).pending.value?.body).toEqual(input)
+})
+
+it('проверяет срок повтора после получения CSRF-токена', async () => {
+  vi.useFakeTimers()
+  let submissions = 0
+  let delayToken = false
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/public/session')) {
+      if (delayToken) await new Promise((resolve) => setTimeout(resolve, 1000))
+      return Response.json({ csrf_token: 'csrf' })
+    }
+    submissions++
+    return submissions === 1 ? Response.json({}, { status: 503 }) : Response.json(report)
+  })
+  const submission = useSubmission()
+  await submission.send(input)
+  vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 - 500)
+  delayToken = true
+  const retry = submission.send(input)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await retry).toBeNull()
+  expect(submissions).toBe(1)
+  expect(submission.expired.value).toBe(true)
+  expect(submission.pending.value?.body).toEqual(input)
+})
+
+it('сохраняет невыясненную попытку, когда запрос CSRF-токена отклонён', async () => {
+  let tokenAvailable = true
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/public/session')) {
+      return tokenAvailable ? Response.json({ csrf_token: 'csrf' }) : Response.json({}, { status: 400 })
+    }
+    return Response.json({}, { status: 503 })
+  })
+  const submission = useSubmission(11)
+  await submission.send(input)
+  const attempt = submission.pending.value
+  expect(attempt?.key).toBeTruthy()
+  tokenAvailable = false
+  await submission.send(input)
+  expect(submission.uncertain.value).toBe(true)
+  expect(useSubmission(11).pending.value).toEqual(attempt)
 })

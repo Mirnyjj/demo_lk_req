@@ -97,9 +97,11 @@
 }
 .address-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.4rem;
+  overflow-wrap: anywhere;
 }
 .details-dialog .notice {
   margin-top: 0.25rem;

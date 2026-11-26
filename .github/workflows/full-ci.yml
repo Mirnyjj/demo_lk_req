@@ -58,6 +58,13 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --prefix frontend --no-audit --no-fund
 
+      - name: Audit backend runtime dependencies
+        working-directory: backend
+        run: uv audit --frozen --no-dev
+
+      - name: Audit frontend runtime dependencies
+        run: npm audit --prefix frontend --omit=dev
+
       - name: Start PostgreSQL and Redis
         run: docker compose up -d --wait postgres redis
 
@@ -67,6 +74,9 @@ jobs:
       - name: Validate API schema
         working-directory: backend
         run: uv run --frozen --env-file ../.env python manage.py spectacular --validate --fail-on-warn
+
+      - name: Validate OpenSpec changes
+        run: npx --yes @fission-ai/openspec@2.2.0 validate --all --strict
 
       - name: Build application images
         run: docker compose --profile app build web nginx

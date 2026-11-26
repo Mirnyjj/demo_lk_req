@@ -2,10 +2,12 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { WorkStatus, isNewerStatus } from '@/entities/service'
+import { useResidentAccount } from '@/entities/session'
 
 import { ApiError, errorMessage, getReportStatus, type ReportStatus } from '@/shared/api'
 
 const route = useRoute()
+const account = useResidentAccount()
 const token = computed(() => String(route.params.token))
 const status = ref<ReportStatus | null>(null)
 const loading = ref(false)
@@ -80,6 +82,13 @@ onBeforeUnmount(() => {
       <p v-else-if="loading && !status" role="status">Проверяем статус…</p>
       <WorkStatus v-if="status" :status="status" />
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+      <RouterLink
+        v-if="unavailable && !account.profile"
+        :to="{ path: '/login', query: { next: route.path } }"
+        class="button secondary"
+      >
+        Войти и проверить ссылку
+      </RouterLink>
       <div v-if="!unavailable" class="actions status-actions">
         <button type="button" class="button primary" :disabled="loading" @click="refresh">
           Проверить снова

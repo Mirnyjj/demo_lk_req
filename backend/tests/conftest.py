@@ -117,9 +117,9 @@ def address_rate_limit_cache():
 
 
 @pytest.fixture
-def dadata_provider(monkeypatch):
-    monkeypatch.setenv("DADATA_API_KEY", "private-test-key")
-    monkeypatch.setenv("DADATA_SEARCH_CITY", "Теплогород")
+def dadata_provider(monkeypatch, settings):
+    settings.DADATA_API_KEY = "private-test-key"
+    settings.DADATA_SEARCH_CITY = "Теплогород"
     requests = []
 
     def open_request(request, *, timeout):

@@ -54,6 +54,10 @@ def _schedule_delivery():
             raise
 
 
+def wait_for_delivery():
+    _delivery_pool.submit(lambda: None).result()
+
+
 @transaction.atomic
 def enqueue(kind, entity_type, entity_id, revision, now=None):
     now = now or timezone.now()
