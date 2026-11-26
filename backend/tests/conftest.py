@@ -1,7 +1,10 @@
+import io
+import json
 from uuid import uuid4
 
 import pytest
-from django.test import Client
+from django.core.cache import caches
+from django.test import Client, override_settings
 
 
 @pytest.fixture(autouse=True)
@@ -95,3 +98,52 @@ def send_report(resident_client):
         return client, response.json()["status_url"]
 
     return send
+
+
+@pytest.fixture
+def address_rate_limit_cache():
+    config = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+        "auth_rate_limit": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "address-rate-limit-tests",
+        },
+    }
+    with override_settings(CACHES=config):
+        cache = caches["auth_rate_limit"]
+        cache.clear()
+        yield
+        cache.clear()
+
+
+@pytest.fixture
+def dadata_provider(monkeypatch):
+    monkeypatch.setenv("DADATA_API_KEY", "private-test-key")
+    monkeypatch.setenv("DADATA_SEARCH_CITY", "Теплогород")
+    requests = []
+
+    def open_request(request, *, timeout):
+        payload = json.loads(request.data)
+        requests.append(payload)
+        data = {
+            "city": "Теплогород",
+            "city_district": "Северный",
+            "street": "Новая",
+            "house": "7",
+            "house_fias_id": "house-7",
+            "fias_level": "8",
+            "geo_lon": "50.6",
+            "geo_lat": "53.4",
+            "qc_geo": "0",
+        }
+        if payload["count"] != 1:
+            data.update(geo_lon=None, geo_lat=None, qc_geo=None)
+        suggestion = {
+            "value": "г Теплогород, ул Новая, д 7",
+            "unrestricted_value": "г Теплогород, ул Новая, д 7",
+            "data": data,
+        }
+        return io.BytesIO(json.dumps({"suggestions": [suggestion]}).encode())
+
+    monkeypatch.setattr("catalog.dadata.request.urlopen", open_request)
+    return requests
