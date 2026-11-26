@@ -1,9 +1,11 @@
 from ipaddress import ip_network
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from django.test import Client, override_settings
 
-
+from config.client_ip import client_ip
 
 
 @pytest.mark.django_db
@@ -44,3 +46,13 @@ def test_login_rate_limit_uses_real_client_ip_from_trusted_proxy():
         HTTP_X_REAL_IP="192.0.2.10",
     )
     assert blocked_resident.status_code == 429
+
+
+def test_untrusted_peer_cannot_spoof_real_ip_header():
+    request = SimpleNamespace(
+        META={
+            "REMOTE_ADDR": "198.51.100.10",
+            "HTTP_X_REAL_IP": "203.0.113.20",
+        }
+    )
+    assert client_ip(request) == "198.51.100.10"
