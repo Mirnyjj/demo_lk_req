@@ -4,9 +4,12 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from threading import Barrier
 
 
-def user_requests(index: int, base_url: str, searches: int) -> tuple:
+def user_requests(
+    index: int, base_url: str, searches: int, start_barrier: Barrier | None = None
+) -> tuple:
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
     )
@@ -26,14 +29,9 @@ def user_requests(index: int, base_url: str, searches: int) -> tuple:
         return payload, (time.perf_counter() - started) * 1000, status
 
     session, _, _ = request("/api/v1/public/session")
-    search_times = []
-    for _ in range(searches):
-        houses, elapsed, _ = request(
-            "/api/v1/public/addresses?" + urllib.parse.urlencode({"q": "Солнечная"})
-        )
-        if not houses:
-            raise RuntimeError("Load scenario needs seeded Солнечная addresses")
-        search_times.append(elapsed)
+    houses, _, _ = request(
+        "/api/v1/public/addresses?" + urllib.parse.urlencode({"q": "Солнечная"})
+    )
     eligible = [house for house in houses if "HEATING" in house.get("services", [])]
     if not eligible:
         raise RuntimeError("Load scenario needs Солнечная houses with heating")
@@ -56,6 +54,16 @@ def user_requests(index: int, base_url: str, searches: int) -> tuple:
             f"Expected resident registration, received HTTP {registration_status}"
         )
     session, _, _ = request("/api/v1/public/session")
+    if start_barrier is not None:
+        start_barrier.wait(timeout=30)
+    search_times = []
+    for _ in range(searches):
+        houses, elapsed, _ = request(
+            "/api/v1/public/addresses?" + urllib.parse.urlencode({"q": "Солнечная"})
+        )
+        if not houses:
+            raise RuntimeError("Load scenario needs seeded Солнечная addresses")
+        search_times.append(elapsed)
     key = str(uuid.uuid4())
     _, post_time, status = request(
         "/api/v1/public/reports",
