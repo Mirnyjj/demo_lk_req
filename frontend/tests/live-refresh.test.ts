@@ -89,7 +89,6 @@ it('событие online восстанавливает соединение и
   expect(TestSocket.instances).toHaveLength(2)
 })
 
-
 it('не пересоздаёт активный сокет при online и сверяет состояние', () => {
   const app = mountLive()
   window.dispatchEvent(new Event('online'))
