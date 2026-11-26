@@ -40,7 +40,9 @@ def _state_filter(values, permitted):
 
 
 def incident_results(filters):
-    query = Incident.objects.select_related("building__district", "assignee").prefetch_related(
+    query = Incident.objects.select_related(
+        "building__district", "assignee"
+    ).prefetch_related(
         Prefetch(
             "memberships",
             queryset=IncidentMembership.objects.select_related(
