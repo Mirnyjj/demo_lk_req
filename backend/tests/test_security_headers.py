@@ -1,6 +1,5 @@
 import pytest
 from django.conf import settings
-from django.test import Client
 
 
 @pytest.mark.django_db
