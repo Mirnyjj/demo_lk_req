@@ -395,3 +395,5 @@ https://www.shadcn-vue.com/
 5. PostgreSQL tests на same-bucket concurrency, different-bucket parallelism, merge-vs-resolve, repair-vs-submit и deadlock prevention.
 
 До выполнения этого набора тестов глобальную блокировку не удалять и не ослаблять.
+
+Полный CI run 57 на commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` прошёл успешно: backend 88 passed, frontend 38 passed, OpenAPI, Docker/Compose, smoke и Playwright 17 passed. Отдельный Performance Profile run 5 завершился неуспехом только по POST p95 864.348 мс при цели ≤800 мс; lock wait observation зафиксирован выше.
