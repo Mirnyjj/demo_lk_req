@@ -6,7 +6,7 @@ on:
       - audit/roadmap-findings
     paths:
       - .github/workflows/performance-profile.yml
-      - tools/load_http.py
+      - tools/load*.py
   workflow_dispatch:
 
 permissions:
