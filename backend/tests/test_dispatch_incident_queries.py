@@ -1,5 +1,4 @@
 import pytest
-from django.test import Client
 
 from dispatch.incident_records import IncidentRecord
 from dispatch.selectors import incident_results
