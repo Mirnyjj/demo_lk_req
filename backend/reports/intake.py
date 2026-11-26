@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils.crypto import salted_hmac
 
 from catalog.selectors import building_service
