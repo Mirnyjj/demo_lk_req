@@ -6,6 +6,7 @@ import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 from . import auth_settings
+from .dadata_settings import DADATA_RATE_LIMITS
 from .observability import LOGGING as LOGGING
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -138,16 +139,6 @@ SECURE_REFERRER_POLICY = "no-referrer"
 REPORT_SESSION_LIMIT = int(os.environ.get("REPORT_SESSION_LIMIT", 10))
 REPORT_IP_LIMIT = int(os.environ.get("REPORT_IP_LIMIT", 60))
 REPORT_RETENTION_DAYS = int(os.environ.get("REPORT_RETENTION_DAYS", 30))
-DADATA_SEARCH_IP_LIMIT = int(os.environ.get("DADATA_SEARCH_IP_LIMIT", 30))
-DADATA_SEARCH_SESSION_LIMIT = int(os.environ.get("DADATA_SEARCH_SESSION_LIMIT", 20))
-DADATA_SEARCH_RATE_WINDOW_SECONDS = int(
-    os.environ.get("DADATA_SEARCH_RATE_WINDOW_SECONDS", 60)
-)
-DADATA_RESOLVE_IP_LIMIT = int(os.environ.get("DADATA_RESOLVE_IP_LIMIT", 10))
-DADATA_RESOLVE_SESSION_LIMIT = int(os.environ.get("DADATA_RESOLVE_SESSION_LIMIT", 5))
-DADATA_RESOLVE_RATE_WINDOW_SECONDS = int(
-    os.environ.get("DADATA_RESOLVE_RATE_WINDOW_SECONDS", 600)
-)
 REPORT_TRUSTED_PROXIES = tuple(
     ip_network(value.strip())
     for value in os.environ.get("REPORT_TRUSTED_PROXIES", "").split(",")
