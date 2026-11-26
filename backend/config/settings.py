@@ -6,7 +6,7 @@ import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 from . import auth_settings
-from .dadata_settings import DADATA_RATE_LIMITS
+from .dadata_settings import DADATA_RATE_LIMITS as DADATA_RATE_LIMITS
 from .observability import LOGGING as LOGGING
 
 BASE_DIR = Path(__file__).resolve().parent.parent
