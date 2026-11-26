@@ -20,10 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
+    env:
           POSTGRES_DB: heat_dispatcher
           POSTGRES_USER: heat
           POSTGRES_PASSWORD: ci-postgres-password
@@ -83,17 +80,8 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --prefix frontend --no-audit --no-fund
 
-      - name: Wait for PostgreSQL and Redis
-        run: |
-          for attempt in {1..30}; do
-            if pg_isready -h 127.0.0.1 -p 55432 -U heat -d heat_dispatcher \
-              && redis-cli -h 127.0.0.1 -p 16379 ping | grep -q PONG; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "PostgreSQL or Redis did not become ready" >&2
-          exit 1
+      - name: Start PostgreSQL and Redis
+        run: docker compose up -d --wait postgres redis
 
       - name: Run repository, backend and frontend quality checks
         run: python3 tools/quality.py check
