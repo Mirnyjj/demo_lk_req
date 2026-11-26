@@ -25,7 +25,9 @@ def lock_buckets(pairs):
     All callers acquire the complete set in the same sorted key order. Hash
     collisions can only cause extra serialization; they cannot bypass a lock.
     """
-    keys = sorted({_bucket_lock_key(building_id, service) for building_id, service in pairs})
+    keys = sorted(
+        {_bucket_lock_key(building_id, service) for building_id, service in pairs}
+    )
     if not keys:
         return
     with connection.cursor() as cursor:
