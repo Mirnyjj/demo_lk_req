@@ -90,3 +90,49 @@ def test_login_rate_limit_is_scoped_to_source_and_username():
     )
     assert other_user.status_code == 401
     assert other_source.status_code == 401
+
+
+@pytest.mark.django_db
+def test_successful_login_resets_failed_attempts():
+    from django.contrib.auth import get_user_model
+
+    client = Client(enforce_csrf_checks=True)
+    csrf = client.get("/api/v1/public/session").json()["csrf_token"]
+    username = f"staff-{uuid4().hex}"
+    password = "correct-login-password"
+    get_user_model().objects.create_superuser(username=username, password=password)
+
+    for _ in range(4):
+        response = client.post(
+            "/api/v1/session/login",
+            {"username": username, "password": "wrong"},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=csrf,
+        )
+        assert response.status_code == 401
+
+    signed_in = client.post(
+        "/api/v1/session/login",
+        {"username": username, "password": password},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf,
+    )
+    assert signed_in.status_code == 200
+
+    for _ in range(5):
+        response = client.post(
+            "/api/v1/session/login",
+            {"username": username, "password": "wrong"},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=csrf,
+        )
+        assert response.status_code == 401
+
+    blocked = client.post(
+        "/api/v1/session/login",
+        {"username": username, "password": "wrong"},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf,
+    )
+    assert blocked.status_code == 429
+    assert blocked["Retry-After"] == "900"
