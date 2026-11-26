@@ -39,9 +39,7 @@ def purge_outbox(*, now=None):
         | Q(processing_failed_version=OuterRef("revision"))
     )
     eligible = (
-        OutboxEvent.objects.filter(
-            state=OutboxEvent.State.SENT, sent_at__lt=cutoff
-        )
+        OutboxEvent.objects.filter(state=OutboxEvent.State.SENT, sent_at__lt=cutoff)
         .annotate(
             report_terminal=Exists(report_terminal),
             repair_terminal=Exists(repair_terminal),
