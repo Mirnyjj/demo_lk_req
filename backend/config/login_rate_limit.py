@@ -1,22 +1,18 @@
 import logging
-from ipaddress import ip_address
-
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.cache import caches
 from django.utils.crypto import salted_hmac
 from redis.exceptions import RedisError
 
+from .client_ip import client_ip
 from .errors import ApiFailure
 
 logger = logging.getLogger("heat.auth")
 
 
 def _cache_key(request, username):
-    try:
-        source = str(ip_address(request.META.get("REMOTE_ADDR", "")))
-    except ValueError:
-        source = "unknown"
+    source = client_ip(request)
     normalized = AbstractUser.normalize_username(username).casefold()
     identity = f"{source}\0{normalized}"
     digest = salted_hmac("heat.auth.login", identity, algorithm="sha256").hexdigest()
