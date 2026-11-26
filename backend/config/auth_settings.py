@@ -13,5 +13,6 @@ def cache_settings(redis_url):
         }
     }
 
+
 def django_settings(redis_url):
     return cache_settings(redis_url), LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS
