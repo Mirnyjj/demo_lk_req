@@ -18,7 +18,7 @@
 
 | ID | Задача | Статус | Что сделано | Что необходимо проверить |
 |---|---|---|---|---|
-| A-03 | Защита staff/resident login от перебора; парольная политика | Анализ завершён, реализация не начата | В обоих login view не обнаружено ограничения попыток; в settings не задан AUTH_PASSWORD_VALIDATORS. Resident Registration ограничивает длину пароля 8–128 символами, но не вызывает Django password validators. | Выбрать общий атомарный backend счётчиков; тесты для staff/resident login, окно/сброс, IP + нормализованный username, обход разными регистрами, корректная ошибка/Retry-After; добавить password validators и проверить регистрацию. |
+| A-03 | Защита staff/resident login от перебора; парольная политика | Реализовано и проверено CI; остаются proxy/fail-open риски | Оба login endpoint используют Redis cache limiter: 5 failed attempts на IP+нормализованный username за 900 с; успешный вход сбрасывает счётчик. `AUTH_PASSWORD_VALIDATORS` включает similarity/min-length/common/numeric; регистрация вызывает `validate_password`. `test_login_rate_limit.py`, `test_password_policy.py`; run 57 backend 88 passed. | Уточнить fail-open при RedisError и корректность REMOTE_ADDR за nginx (связано с A-01); затем закрыть остаточный риск. |
 | A-01 | Реальный IP клиента за Nginx для лимита обращений | Ожидает | Подтверждено наличие `REPORT_TRUSTED_PROXIES` в settings; требуется сопоставить с Compose/Nginx и intake. | Тест цепочки доверенных proxy, spoofing X-Forwarded-For, лимит через Nginx и изоляция клиентов. |
 | A-02 | Rate limit и защита внешнего DaData поиска/resolve | Анализ завершён, реализация не начата | Подтверждены публичные GET поиска и POST resolve; ограничителей в этих views не видно. DaData вызывается синхронно, повторяет запрос при временной ошибке; явного кэша/общего rate-limit backend в просмотренных файлах нет. См. раздел ниже. | Согласовать лимиты и ключи (IP + сессия), защитить resolve от повторного расхода квоты и массового создания Building; тесты на границы, CSRF, валидный сценарий регистрации, Redis/PostgreSQL и Nginx. |
 | A-05 | Смешанная классификация нескольких услуг | Тест добавлен, RED не запущен | В `backend/tests/test_public_contract.py` добавлен кейс «нет горячей и холодной воды» с ожидаемым неоднозначным результатом `None`. По статическому чтению regex вероятно срабатывает только COLD_WATER, но это ещё не подтверждено запуском. | Запустить точечный pytest и подтвердить RED; затем исправить classifier и добиться GREEN на полном наборе примеров. |
@@ -227,3 +227,15 @@
 Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным workflow run 57: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45781210490 — **success**. Backend pytest **88 passed**, frontend Vitest **38 passed**, OpenAPI validation, Docker build/Compose, demo seed, HTTP smoke, Playwright **17 passed**, artifacts и cleanup успешны.
 
 Отдельный Performance Profile run 5 на том же commit завершился `failure` только из-за целевого порога POST p95 (864.348 мс при цели ≤800 мс); сам генератор, регистрация resident users, создание датасета 500/10k и сбор lock wait metrics отработали. Это измерительный результат, не общий CI failure.
+
+
+## A-03 — проверка существующей защиты входа (26.11.2026)
+
+Перепроверены `backend/config/session.py`, `backend/residents/views.py`, `backend/config/login_rate_limit.py`, `backend/config/auth_settings.py` и тесты.
+- `/api/v1/session/login` и `/api/v1/resident/login` вызывают `reserve_login_attempt` до `authenticate`, а успешный вход вызывает `clear_login_attempts`.
+- Redis cache key включает `REMOTE_ADDR` и `AbstractUser.normalize_username(...).casefold()`. Порог — 5 попыток, окно — 900 секунд; шестая попытка получает 429/Retry-After.
+- `AUTH_PASSWORD_VALIDATORS` содержит UserAttributeSimilarity, MinimumLength, CommonPassword и NumericPassword; `Registration.validate` вызывает `validate_password`.
+- `backend/tests/test_login_rate_limit.py` покрывает оба login endpoint, 6-ю неудачную попытку, case-normalization, разные IP/username и reset после успешного входа. `test_password_policy.py` проверяет common/numeric password rejection.
+- Полный CI run 57: backend pytest 88 passed.
+
+Остаточные риски: при `RedisError` rate limiter логирует warning и fail-open пропускает попытку; login key использует `REMOTE_ADDR`, который за nginx может быть адресом прокси. Связать с A-01, исправить доверенную proxy chain и отдельно принять fail-open/fail-closed политику. Production code не менялся в рамках этой перепроверки.
