@@ -8,7 +8,9 @@ RESOLVE_URL = f"{ADDRESS_URL}/resolve"
 
 
 @pytest.mark.django_db
-@override_settings(DADATA_RATE_LIMITS={"search": (30, 20, 60), "resolve": (100, 2, 600)})
+@override_settings(
+    DADATA_RATE_LIMITS={"search": (30, 20, 60), "resolve": (100, 2, 600)}
+)
 def test_resolve_limit_preserves_retries_then_blocks(
     demo, dadata_provider, address_rate_limit_cache
 ):
@@ -52,7 +54,8 @@ def test_resolve_limit_is_scoped_to_real_client_ip(
     same_csrf = same_ip.get("/api/v1/public/session").json()["csrf_token"]
     other_csrf = other_ip.get("/api/v1/public/session").json()["csrf_token"]
     [suggestion] = first.get(
-        ADDRESS_URL, {"q": "Новая 7", "include_external": "1"},
+        ADDRESS_URL,
+        {"q": "Новая 7", "include_external": "1"},
         REMOTE_ADDR="192.0.2.10",
     ).json()
 
