@@ -15,7 +15,7 @@ def cache_settings():
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": REDIS_URL,
             "KEY_PREFIX": "heat-auth-rate-limit",
-        }
+        },
     }
 
 
