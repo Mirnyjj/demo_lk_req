@@ -18,11 +18,7 @@ def search(client, ip):
 
 
 @pytest.mark.django_db
-@override_settings(
-    DADATA_SEARCH_IP_LIMIT=100,
-    DADATA_SEARCH_SESSION_LIMIT=1,
-    DADATA_SEARCH_RATE_WINDOW_SECONDS=60,
-)
+@override_settings(DADATA_RATE_LIMITS={"search": (100, 1, 60)})
 def test_external_search_limit_is_scoped_to_browser_session(
     demo, dadata_provider, address_rate_limit_cache
 ):
@@ -37,11 +33,7 @@ def test_external_search_limit_is_scoped_to_browser_session(
 
 
 @pytest.mark.django_db
-@override_settings(
-    DADATA_SEARCH_IP_LIMIT=1,
-    DADATA_SEARCH_SESSION_LIMIT=100,
-    DADATA_SEARCH_RATE_WINDOW_SECONDS=60,
-)
+@override_settings(DADATA_RATE_LIMITS={"search": (1, 100, 60)})
 def test_external_search_limit_is_scoped_to_real_client_ip(
     demo, dadata_provider, address_rate_limit_cache
 ):
@@ -55,11 +47,7 @@ def test_external_search_limit_is_scoped_to_real_client_ip(
 
 
 @pytest.mark.django_db
-@override_settings(
-    DADATA_SEARCH_IP_LIMIT=100,
-    DADATA_SEARCH_SESSION_LIMIT=100,
-    DADATA_SEARCH_RATE_WINDOW_SECONDS=60,
-)
+@override_settings(DADATA_RATE_LIMITS={"search": (100, 100, 60)})
 def test_external_search_fails_closed_when_rate_store_is_unavailable(
     demo, dadata_provider, monkeypatch
 ):

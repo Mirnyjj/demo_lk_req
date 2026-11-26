@@ -8,11 +8,7 @@ RESOLVE_URL = f"{ADDRESS_URL}/resolve"
 
 
 @pytest.mark.django_db
-@override_settings(
-    DADATA_RESOLVE_IP_LIMIT=100,
-    DADATA_RESOLVE_SESSION_LIMIT=2,
-    DADATA_RESOLVE_RATE_WINDOW_SECONDS=600,
-)
+@override_settings(DADATA_RATE_LIMITS={"resolve": (100, 2, 600)})
 def test_resolve_limit_preserves_retries_then_blocks(
     demo, dadata_provider, address_rate_limit_cache
 ):

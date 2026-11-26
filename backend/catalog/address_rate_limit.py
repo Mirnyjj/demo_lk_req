@@ -31,16 +31,10 @@ def _increment(cache, key, window):
 
 
 def enforce_address_rate_limit(request, action):
-    if action == "search":
-        prefix = "DADATA_SEARCH"
-    elif action == "resolve":
-        prefix = "DADATA_RESOLVE"
-    else:
-        raise ValueError("Unsupported address rate limit action")
-
-    ip_limit = getattr(settings, f"{prefix}_IP_LIMIT")
-    session_limit = getattr(settings, f"{prefix}_SESSION_LIMIT")
-    window = getattr(settings, f"{prefix}_RATE_WINDOW_SECONDS")
+    try:
+        ip_limit, session_limit, window = settings.DADATA_RATE_LIMITS[action]
+    except KeyError:
+        raise ValueError("Unsupported address rate limit action") from None
     counters = [(_key(action, "ip", client_ip(request)), ip_limit)]
     csrf_cookie = request.COOKIES.get(settings.CSRF_COOKIE_NAME, "")
     if csrf_cookie:
