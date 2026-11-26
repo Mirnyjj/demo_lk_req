@@ -102,6 +102,7 @@ def test_confirmation_does_not_reserve_a_key_and_identical_resubmission_reuses_l
         ("Засорилась канализация", "WASTEWATER"),
         ("Нет света и холодной воды", None),
         ("нет отопления и горячей воды", None),
+        ("нет горячей и холодной воды", None),
     ],
 )
 def test_local_classifier_handles_ambiguity_and_negation(text, expected):
