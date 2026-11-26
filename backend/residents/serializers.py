@@ -1,4 +1,7 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from catalog.address_api import AddressResponse
@@ -45,6 +48,18 @@ class Registration(ProfileUpdate):
             raise serializers.ValidationError("Сократите имя пользователя.")
         UnicodeUsernameValidator()(normalized)
         return normalized
+
+    def validate(self, attrs):
+        user = get_user_model()(
+            username=attrs["username"],
+            email=attrs["email"],
+            first_name=attrs["full_name"],
+        )
+        try:
+            validate_password(attrs["password"], user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": error.messages}) from None
+        return attrs
 
     def get_fields(self):
         fields = super().get_fields()
