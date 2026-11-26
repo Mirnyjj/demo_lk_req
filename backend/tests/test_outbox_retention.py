@@ -43,6 +43,7 @@ def test_outbox_retention_purges_only_old_sent_events_and_keeps_dedupe_keys(
     assert enqueue(OutboxEvent.Type.ENTITY_CHANGED, "report", old_id, 1, now) is None
     assert not OutboxEvent.objects.filter(event_key=old.event_key).exists()
 
+
 @pytest.mark.django_db
 def test_retention_keeps_sent_report_event_until_revision_is_terminal(
     demo, send_report, settings
