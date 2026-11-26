@@ -21,7 +21,6 @@ TIME_ZONE = "UTC"
 USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -136,7 +135,6 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 DATA_UPLOAD_MAX_MEMORY_SIZE = 32 * 1024
 SECURE_REFERRER_POLICY = "no-referrer"
-
 REPORT_SESSION_LIMIT = int(os.environ.get("REPORT_SESSION_LIMIT", 10))
 REPORT_IP_LIMIT = int(os.environ.get("REPORT_IP_LIMIT", 60))
 REPORT_RETENTION_DAYS = int(os.environ.get("REPORT_RETENTION_DAYS", 30))
