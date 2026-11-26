@@ -312,3 +312,11 @@ Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным 
 - Регрессионный PostgreSQL-тест проверяет границу retention, сохранение состояний и дедупликацию после purge.
 - Полный GitHub Actions run 107: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45807621646 — success на commit fc1fb2e5ca97f25d42069db440c827deee092804. Backend pytest 102 passed; frontend 38 passed; Playwright 17 passed; Ruff, Django checks, migration check, OpenAPI, Docker/Compose, seed, HTTP smoke, artifact upload и cleanup — success.
 - A-12 проверена. Реестр ключей намеренно хранится бессрочно: безопасный срок повторного enqueue не определён, поэтому удаление этих ключей могло бы нарушить дедупликацию. Это оставляет небольшой линейный рост таблицы ключей вместо роста полных OutboxEvent.
+
+
+## P-02 — первичная трассировка AC-01–AC-41 (26.11.2026)
+
+- Прочитаны §11 `Heat_Dispatcher_TZ.md`, OpenSpec dispatcher spec и основные backend acceptance/race/recovery tests.
+- Создана `docs/acceptance-matrix.md`: для каждого AC записаны релевантные тест-кандидаты и недоказанные части.
+- Не заявлено 41/41 pass: наличие теста не доказывает полноту сценария. AC-41 устарел после отмены зон; AC-14 изменён решением о fallback только при недоступном WebSocket.
+- Полный CI для документационного изменения будет подтверждением сборки/регрессии, но не заменит индивидуальную приёмку каждого AC.
