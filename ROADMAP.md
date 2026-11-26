@@ -315,3 +315,21 @@ https://www.shadcn-vue.com/
 - **A-07 / уникальность инцидента:** уточнено, что partial UNIQUE на Incident по зоне+услуге был намеренно удалён миграцией `0003_address_buckets.py` при переходе к многодомовым инцидентам. Сейчас маршрутизацию задаёт `IncidentBucket` с UNIQUE(building, service), а bucket переназначается при merge и освобождается при resolve. Нельзя просто вернуть unique constraint на Incident(building, service): это сломает сценарий одного инцидента на нескольких домах. Следует проверять согласованность bucket → OPEN/INVESTIGATING incident той же услуги, отсутствие orphan OPEN incidents и конкурентные группировки на PostgreSQL.
 
 - **A-08 / глобальная advisory lock:** подтверждены вызовы одного фиксированного `pg_advisory_xact_lock` в report submit/processing, repair save/reprocess/processing, действиях и группировке/слиянии инцидентов и window evaluation. Независимые операции сериализуются. Но multi-building merge/repair требуют согласованной блокировки нескольких адресов, поэтому нельзя механически заменить lock на один bucket. Нужны измерения lock wait/p95 и PostgreSQL concurrency tests до изменения схемы блокировок.
+
+
+## Автоматические проверки GitHub Actions — 26.11.2026
+
+Добавлен `.github/workflows/full-ci.yml` в `audit/roadmap-findings`. Workflow запускается при push, pull request и вручную.
+
+Этапы полного CI:
+1. Подготовка Python 3.11, uv и Node.js 22; генерация случайных изолированных CI-секретов.
+2. PostgreSQL 17 и Redis 7 через Docker Compose.
+3. `python tools/quality.py check`: instruction/unit checks, ограничение длины файлов, Ruff, Django checks, проверка миграций, pytest, Prettier, ESLint/FSD, vue-tsc, Vitest и production frontend build.
+4. Валидация OpenAPI schema через `manage.py spectacular --validate --fail-on-warn`.
+5. Сборка backend/frontend Docker images, запуск web/worker/beat/nginx и seed синтетических demo-данных.
+6. HTTP smoke tests и Playwright Chromium E2E сценарии.
+7. При сбое — Docker logs; Playwright artifacts и диагностика сохраняются 14 дней; Compose stack очищается.
+
+**Статус:** workflow добавлен и проверен повторным чтением из ветки. Сам GitHub Actions run ещё не подтверждён успешным завершением; до фактического зелёного прогона CI считается настроенным, но не проверенным. После push workflow должен стартовать автоматически. Сбои первого прогона необходимо исправлять по логам и TDD, не отключая проверки ради зелёного статуса.
+
+Не покрываются автоматически: нагрузочная приёмка 20 пользователей / 500 домов / 10 000 сигналов, внешний Jenkins target, реальные внешние API-ключи и ручная визуальная приёмка. Эти пункты остаются отдельными acceptance-задачами.
