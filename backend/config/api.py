@@ -51,7 +51,10 @@ class ApiView(APIView):
         payload = failure_body(
             self.request, failure.code, failure.message, **failure.extra
         )
-        return Response(payload, status=failure.status)
+        response = Response(payload, status=failure.status)
+        if failure.status == 429 and "retry_after_seconds" in failure.extra:
+            response["Retry-After"] = str(failure.extra["retry_after_seconds"])
+        return response
 
 
 class DispatchView(ApiView):
