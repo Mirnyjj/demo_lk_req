@@ -67,7 +67,6 @@ if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Heat Dispatcher requires PostgreSQL.")
 if test_database := os.environ.get("DJANGO_TEST_DATABASE_NAME"):
     DATABASES["default"]["TEST"] = {"NAME": test_database}
-
 REDIS_URL = auth_settings.REDIS_URL
 CACHES, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = auth_settings.django_settings()
 AUTH_PASSWORD_VALIDATORS = auth_settings.AUTH_PASSWORD_VALIDATORS
