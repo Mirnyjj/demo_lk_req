@@ -98,6 +98,7 @@ jobs:
 
       - name: Upload browser and service artifacts
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ci-artifacts-${{ github.run_id }}
