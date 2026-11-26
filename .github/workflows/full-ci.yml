@@ -66,7 +66,7 @@ jobs:
 
       - name: Validate API schema
         working-directory: backend
-        run: uv run --frozen python manage.py spectacular --validate --fail-on-warn
+        run: uv run --frozen --env-file ../.env python manage.py spectacular --validate --fail-on-warn
 
       - name: Build application images
         run: docker compose --profile app build web nginx
