@@ -1,0 +1,92 @@
+name: Performance Profile
+
+on:
+  push:
+    branches:
+      - audit/roadmap-findings
+    paths:
+      - .github/workflows/performance-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-profile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  load-profile:
+    name: 20 users, 500 buildings, 10k reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8080
+      COMPOSE_PROJECT_NAME: heat-dispatcher-perf-${{ github.run_id }}
+      IMAGE_TAG: ${{ github.sha }}
+      OPENSPEC_TELEMETRY: "0"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Create isolated CI secrets
+        run: python3 tools/bootstrap.py
+
+      - name: Install backend dependencies
+        run: uv sync --project backend --frozen
+
+      - name: Start PostgreSQL and Redis
+        run: docker compose up -d --wait postgres redis
+
+      - name: Build application images
+        run: docker compose --profile app build web nginx
+
+      - name: Start application stack
+        run: docker compose --profile app up -d --wait --wait-timeout 180 web worker beat nginx
+
+      - name: Seed demo data
+        run: docker compose --profile app run --rm --no-deps web python manage.py seed_demo
+
+      - name: Seed 500 buildings and 10,000 archived reports
+        run: docker compose --profile app run --rm --no-deps web python manage.py seed_load --buildings 500 --reports 10000
+
+      - name: Run 20-user HTTP and processing profile
+        run: |
+          mkdir -p artifacts
+          uv run --project backend --frozen --env-file .env python tools/load.py \
+            --base-url "$E2E_BASE_URL" \
+            --users 20 \
+            --searches-per-user 5 \
+            --output artifacts/performance.json
+
+      - name: Collect Docker logs on failure
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          docker compose --profile app logs --no-color --tail 500 web worker beat nginx postgres redis > artifacts/docker-compose.log 2>&1 || true
+
+      - name: Upload performance results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-profile-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop application stack
+        if: always()
+        run: docker compose --profile app down --remove-orphans -v
