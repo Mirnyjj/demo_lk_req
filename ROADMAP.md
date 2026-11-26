@@ -313,3 +313,5 @@ https://www.shadcn-vue.com/
 
 
 - **A-07 / уникальность инцидента:** уточнено, что partial UNIQUE на Incident по зоне+услуге был намеренно удалён миграцией `0003_address_buckets.py` при переходе к многодомовым инцидентам. Сейчас маршрутизацию задаёт `IncidentBucket` с UNIQUE(building, service), а bucket переназначается при merge и освобождается при resolve. Нельзя просто вернуть unique constraint на Incident(building, service): это сломает сценарий одного инцидента на нескольких домах. Следует проверять согласованность bucket → OPEN/INVESTIGATING incident той же услуги, отсутствие orphan OPEN incidents и конкурентные группировки на PostgreSQL.
+
+- **A-08 / глобальная advisory lock:** подтверждены вызовы одного фиксированного `pg_advisory_xact_lock` в report submit/processing, repair save/reprocess/processing, действиях и группировке/слиянии инцидентов и window evaluation. Независимые операции сериализуются. Но multi-building merge/repair требуют согласованной блокировки нескольких адресов, поэтому нельзя механически заменить lock на один bucket. Нужны измерения lock wait/p95 и PostgreSQL concurrency tests до изменения схемы блокировок.
