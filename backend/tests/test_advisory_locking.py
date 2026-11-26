@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier, Event, Lock
+from threading import Barrier, Event
 
 import pytest
 from django.db import close_old_connections, connections, transaction
@@ -39,6 +39,7 @@ def test_different_buckets_enter_critical_section_concurrently():
 def test_same_bucket_is_serialized_until_transaction_finishes():
     first_entered = Event()
     release_first = Event()
+    second_started = Event()
     second_entered = Event()
 
     def first():
@@ -52,6 +53,7 @@ def test_same_bucket_is_serialized_until_transaction_finishes():
     def second():
         def critical_section():
             assert first_entered.wait(timeout=5)
+            second_started.set()
             lock_buckets([(303, "HOT_WATER")])
             second_entered.set()
 
@@ -62,6 +64,7 @@ def test_same_bucket_is_serialized_until_transaction_finishes():
         assert first_entered.wait(timeout=5)
         second_future = pool.submit(second)
         try:
+            assert second_started.wait(timeout=5)
             assert not second_entered.wait(timeout=0.25)
         finally:
             release_first.set()
@@ -72,13 +75,13 @@ def test_same_bucket_is_serialized_until_transaction_finishes():
 
 
 def test_multi_bucket_lock_order_is_independent_of_input_order():
-    barrier = Barrier(2)
+    start = Barrier(2)
     pairs = [(404, "HEATING"), (505, "HOT_WATER")]
 
     def worker(requested_pairs):
         def critical_section():
+            start.wait(timeout=5)
             lock_buckets(requested_pairs)
-            barrier.wait(timeout=5)
             return True
 
         return _run_in_transaction(critical_section)
