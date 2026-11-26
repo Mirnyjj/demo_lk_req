@@ -320,3 +320,11 @@ Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным 
 - Создана `docs/acceptance-matrix.md`: для каждого AC записаны релевантные тест-кандидаты и недоказанные части.
 - Не заявлено 41/41 pass: наличие теста не доказывает полноту сценария. AC-41 устарел после отмены зон; AC-14 изменён решением о fallback только при недоступном WebSocket.
 - Полный CI для документационного изменения будет подтверждением сборки/регрессии, но не заменит индивидуальную приёмку каждого AC.
+
+
+## A-08 — проект декомпозиции advisory locks (26.11.2026)
+
+- Повторно изучены `dispatch.locking.lock_dispatch`, `reports.processing.process_report`, `dispatch.merge.merge_incidents`, `repairs.processing.process_repair`, `dispatch.actions.apply_action` и rate-limit row locking.
+- Создан `docs/advisory-lock-decomposition.md`: описан целевой ключ (building, service), детерминированный порядок multi-bucket locks, совместная сериализация repair-vs-submit, merge-vs-resolve, изоляция per-IP lock и PostgreSQL TDD plan.
+- Зафиксировано, что текущие метрики CI профиля не являются production SLO и что глобальный guard нельзя удалять до полного набора конкурентных тестов.
+- Production code не менялся; это design proposal, не закрытие A-08/P-03.
