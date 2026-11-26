@@ -7,6 +7,7 @@ from django.test import Client, override_settings
 
 
 @pytest.mark.django_db
+@override_settings(REPORT_TRUSTED_PROXIES=(ip_network("172.30.0.10/32"),))
 def test_login_rate_limit_uses_real_client_ip_from_trusted_proxy():
     client = Client(enforce_csrf_checks=True)
     csrf = client.get("/api/v1/public/session").json()["csrf_token"]
