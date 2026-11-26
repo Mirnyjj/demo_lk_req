@@ -65,6 +65,12 @@ def test_retention_keeps_sent_report_event_until_revision_is_terminal(
     assert OutboxEvent.objects.filter(pk=event.pk).exists()
     assert report.processed_revision == 0
 
+    Report.objects.filter(pk=report.pk).update(
+        processed_revision=report.processing_revision
+    )
+    assert purge_outbox(now=now) == 1
+    assert not OutboxEvent.objects.filter(pk=event.pk).exists()
+
 
 @pytest.mark.django_db
 def test_retention_keeps_sent_repair_event_until_revision_is_terminal(demo, settings):
@@ -93,3 +99,9 @@ def test_retention_keeps_sent_repair_event_until_revision_is_terminal(demo, sett
     assert purge_outbox(now=now) == 0
     assert OutboxEvent.objects.filter(pk=event.pk).exists()
     assert repair.processed_version == 0
+
+    from repairs.models import RepairWork
+
+    RepairWork.objects.filter(pk=repair.pk).update(processed_version=repair.version)
+    assert purge_outbox(now=now) == 1
+    assert not OutboxEvent.objects.filter(pk=event.pk).exists()
