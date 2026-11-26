@@ -100,6 +100,7 @@ CELERY_BEAT_SCHEDULE = {
     "reconcile-queue": {"task": "events.reconcile", "schedule": 15},
     "evaluate-windows": {"task": "dispatch.evaluate_windows", "schedule": 15},
     "purge-report-text": {"task": "reports.purge_report_text", "schedule": 3600},
+    "purge-outbox": {"task": "events.purge_outbox", "schedule": 86400},
 }
 
 REST_FRAMEWORK = {
@@ -148,3 +149,4 @@ CLUSTER_WINDOW_MINUTES = int(os.environ.get("CLUSTER_WINDOW_MINUTES", 60))
 CLUSTER_MIN_VOTES = int(os.environ.get("CLUSTER_MIN_VOTES", 3))
 MAP_OBJECT_LIMIT = int(os.environ.get("MAP_OBJECT_LIMIT", 2000))
 OUTBOX_FAST_DELIVERY = True
+OUTBOX_RETENTION_DAYS = int(os.environ.get("OUTBOX_RETENTION_DAYS", 30))

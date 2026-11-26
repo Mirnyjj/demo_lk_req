@@ -53,6 +53,11 @@ class OutboxEvent(models.Model):
         indexes = [models.Index(fields=["state", "next_attempt_at"])]
 
 
+class OutboxEventKey(models.Model):
+    event_key = models.CharField(max_length=160, primary_key=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+
 class QueueHeartbeat(models.Model):
     name = models.CharField(max_length=32, primary_key=True)
     last_seen_at = models.DateTimeField()
