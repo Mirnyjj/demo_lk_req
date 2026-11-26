@@ -5,7 +5,7 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
-from .auth_settings import cache_settings, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS
+from .auth_settings import LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS, cache_settings
 from .observability import LOGGING as LOGGING
 
 BASE_DIR = Path(__file__).resolve().parent.parent
