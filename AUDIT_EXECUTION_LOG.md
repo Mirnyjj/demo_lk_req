@@ -250,3 +250,36 @@ Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным 
 - Регрессионные тесты: реальный IP за доверенным proxy формирует отдельный login counter; повтор шестой попытки с исходного IP получает 429; заголовок от недоверенного peer игнорируется.
 - Проверки на момент записи: исходники и Compose повторно прочитаны; полный GitHub Actions run после изменений ещё не подтверждён. Не помечать A-01 как проверенный до зелёного CI и проверки Compose.
 - Остаточный риск A-03: RedisError в login limiter по-прежнему fail-open; решение fail-open/fail-closed требует отдельной оценки доступности и риска блокировки входа.
+
+
+## A-01 / A-03 — проверка trusted proxy limiter полным CI (26.11.2026)
+
+Полный GitHub Actions run 76: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45784372458 — success на commit `a0ed6efcef9fcfc4384fa3ee7b3c428616dc5a10`.
+- Backend pytest: 91 passed; Ruff format/check и Django checks — success.
+- Frontend: 38 passed, lint/typecheck/build — success.
+- API schema, Docker build, Compose startup, seed, HTTP smoke и Playwright 17 passed — success.
+- Подтверждены trusted `X-Real-IP` для nginx peer и изоляция rate counters; прямой untrusted peer не может подменить IP.
+- A-01 отмечен проверенным. Остаточный риск A-03 — login limiter остаётся fail-open при RedisError.
+
+## A-02 — защита анонимных DaData операций (26.11.2026)
+
+Внешний поиск `/api/v1/public/addresses?include_external=1` и `POST /api/v1/public/addresses/resolve` защищены раздельными Redis rate limits:
+- Search: 30 запросов/IP и 20/CSRF-cookie за 60 секунд.
+- Resolve: 10/IP и 5/CSRF-cookie за 600 секунд.
+- Счётчики хранят HMAC-ключи, не исходный IP/CSRF cookie. IP извлекается общим trusted-proxy helper.
+- Local-only поиск не расходует лимит DaData. Resolve остаётся CSRF-protected; повторы подписанного токена допустимы до достижения лимита и не создают повторный Building.
+- Недоступность Redis закрывает внешнюю операцию с 503; превышение лимита возвращает 429 и Retry-After. Это fail-closed для DaData, отдельно от незакрытого login limiter A-03.
+- Конфигурация вынесена в `config/dadata_settings.py`, значения по умолчанию и параметры окружения отражены в `.env.example` и `tools/bootstrap.py`.
+- Регрессионные сценарии проверяют session/IP isolation, 429/Retry-After, fail-closed и idempotent resolve retry.
+- Полный GitHub Actions run 90: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45787826657 — success на commit `a614875fe6644864df6e5cf3889eb2357b0b25a3`. Backend pytest 96 passed; frontend 38 passed; Playwright 17 passed; API schema, Docker/Compose, seed, HTTP smoke, artifact step и cleanup — success.
+- A-02 ограничен и проверен; бизнес-вопрос создания адресов без подключённых услуг остаётся в A-10.
+
+## Обязательный процесс изменений и CI
+
+Закреплено в `AGENTS.md`, `CLAUDE.md` и навыке `verify-before-commit`:
+1. Все рабочие изменения только в `audit/roadmap-findings`; `main` не трогать.
+2. GitHub Actions запускать в фоне.
+3. Проверять полный итоговый статус на актуальном SHA, все jobs и логи.
+4. При failure исправлять причину и повторять полный CI.
+5. Пользователю сообщать о завершении только после подтверждённого success; при объективном блокере честно сообщать о нём.
+6. В финальном отчёте давать ссылку на успешный run и SHA.
