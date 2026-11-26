@@ -7,7 +7,7 @@ from django.utils import timezone
 
 @pytest.mark.django_db
 def test_outbox_retention_purges_only_old_sent_events_and_keeps_dedupe_keys(
-    demo, settings
+    settings,
 ):
     from events.models import OutboxEvent, OutboxEventKey
     from events.service import enqueue

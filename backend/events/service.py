@@ -7,7 +7,7 @@ from django.conf import settings
 from django.db import close_old_connections, transaction
 from django.utils import timezone
 
-from .models import AuditEvent, OutboxEvent, QueueHeartbeat
+from .models import AuditEvent, OutboxEvent, OutboxEventKey, QueueHeartbeat
 
 logger = logging.getLogger("heat.outbox")
 _delivery_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="outbox")
@@ -54,20 +54,27 @@ def _schedule_delivery():
             raise
 
 
+@transaction.atomic
 def enqueue(kind, entity_type, entity_id, revision, now=None):
     now = now or timezone.now()
-    event, created = OutboxEvent.objects.get_or_create(
-        event_key=f"{kind}:{entity_type}:{entity_id}:{revision}",
-        defaults={
-            "type": kind,
-            "entity_type": entity_type,
-            "entity_id": entity_id,
-            "revision": revision,
-            "occurred_at": now,
-            "next_attempt_at": now,
-        },
+    event_key = f"{kind}:{entity_type}:{entity_id}:{revision}"
+    _, created = OutboxEventKey.objects.get_or_create(
+        event_key=event_key, defaults={"created_at": now}
     )
-    if created and settings.OUTBOX_FAST_DELIVERY:
+    if not created:
+        event = OutboxEvent.objects.filter(event_key=event_key).first()
+        return event
+
+    event = OutboxEvent.objects.create(
+        event_key=event_key,
+        type=kind,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        revision=revision,
+        occurred_at=now,
+        next_attempt_at=now,
+    )
+    if settings.OUTBOX_FAST_DELIVERY:
         transaction.on_commit(_schedule_delivery, robust=True)
     return event
 
