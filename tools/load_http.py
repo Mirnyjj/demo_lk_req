@@ -34,11 +34,33 @@ def user_requests(index: int, base_url: str, searches: int) -> tuple:
         if not houses:
             raise RuntimeError("Load scenario needs seeded Солнечная addresses")
         search_times.append(elapsed)
+    eligible = [house for house in houses if "HEATING" in house.get("services", [])]
+    if not eligible:
+        raise RuntimeError("Load scenario needs Солнечная houses with heating")
+    building = eligible[index % len(eligible)]
+    username = f"load_{index}_{uuid.uuid4().hex[:8]}"
+    _, _, registration_status = request(
+        "/api/v1/resident/register",
+        {
+            "username": username,
+            "password": "HeatDemo!29Pass",
+            "full_name": f"Нагрузочный пользователь {index}",
+            "email": f"{username}@example.test",
+            "building_id": building["id"],
+            "services": ["HEATING"],
+        },
+        {"X-CSRFToken": session["csrf_token"]},
+    )
+    if registration_status != 201:
+        raise RuntimeError(
+            f"Expected resident registration, received HTTP {registration_status}"
+        )
+    session, _, _ = request("/api/v1/public/session")
     key = str(uuid.uuid4())
     _, post_time, status = request(
         "/api/v1/public/reports",
         {
-            "building_id": houses[index % len(houses)]["id"],
+            "building_id": building["id"],
             "description": "Батареи холодные. Нагрузочная проверка.",
             "service": "HEATING",
             "service_choice_confirmed": False,
