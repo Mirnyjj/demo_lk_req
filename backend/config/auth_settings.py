@@ -12,3 +12,6 @@ def cache_settings(redis_url):
             "KEY_PREFIX": "heat-auth-rate-limit",
         }
     }
+
+def django_settings(redis_url):
+    return cache_settings(redis_url), LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS
