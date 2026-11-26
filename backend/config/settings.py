@@ -68,8 +68,8 @@ if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
 if test_database := os.environ.get("DJANGO_TEST_DATABASE_NAME"):
     DATABASES["default"]["TEST"] = {"NAME": test_database}
 
-REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:56379/0")
-CACHES, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = auth_settings.django_settings(REDIS_URL)
+REDIS_URL = auth_settings.REDIS_URL
+CACHES, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = auth_settings.django_settings()
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
