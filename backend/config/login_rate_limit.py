@@ -37,7 +37,11 @@ def reserve_login_attempt(request, username):
         attempts = _increment(caches["auth_rate_limit"], key)
     except RedisError:
         logger.warning("login_rate_limit_unavailable", exc_info=True)
-        return None
+        raise ApiFailure(
+            "LOGIN_RATE_LIMIT_UNAVAILABLE",
+            503,
+            "Вход временно недоступен.",
+        ) from None
     if attempts > settings.LOGIN_RATE_LIMIT:
         raise ApiFailure(
             "RATE_LIMITED",
