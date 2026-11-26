@@ -70,6 +70,7 @@ if test_database := os.environ.get("DJANGO_TEST_DATABASE_NAME"):
 
 REDIS_URL = auth_settings.REDIS_URL
 CACHES, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = auth_settings.django_settings()
+AUTH_PASSWORD_VALIDATORS = auth_settings.AUTH_PASSWORD_VALIDATORS
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
