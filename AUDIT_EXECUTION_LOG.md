@@ -137,3 +137,26 @@
 - Новый полный CI запущен на HEAD `27ec047117367a12955b9e2c143bac682080383f`: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45773313620. На момент записи ожидает выполнения; GREEN пока не подтверждён.
 - Тесты запускаются на GitHub runner, не локально. До завершения нового CI не утверждать, что исправление прошло весь backend/frontend/E2E набор.
 - Следующий шаг: разобрать run 8, затем продолжить A-06 (WebSocket/polling) по карте.
+
+
+## CI run 9–11: полный зелёный прогон и стабилизация WebSocket (26.11.2026)
+
+### CI verification
+
+- Run 9 / commit `e11733a62979bfcf36fe17e6c84fdd6f859cd95d`: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45774090980 — **success**. Пройдены quality checks, OpenAPI validation, Docker image build, запуск Compose stack, seed demo data, HTTP smoke и Playwright E2E. В E2E: 17 passed.
+- OpenAPI issue из предыдущего run устранён в workflow: команда теперь использует `uv run --frozen --env-file ../.env`, тот же bootstrap env, что и backend quality checks.
+- Run 10 / commit `e27aeec8e09c325e31b0e8ae51b466c4fa3bb636`: TDD RED для A-06. Prettier прошёл; backend pytest 81 passed; новые frontend regression tests обнаружили два дефекта online handler: повторное создание сокета при событии online на активном соединении и повторное создание сокетов при нескольких online-событиях во время подключения.
+- Run 11 / commit `e5fab7cbcc003026cc8edb6244e9e1ac3704dfd8`: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45774945622 — **success**. Backend pytest 81 passed; Prettier прошёл; Vitest 38/38 (16 files); frontend build прошёл; OpenAPI validation прошла; Docker build и запуск прошли; HTTP smoke прошёл; Playwright 17/17; artifact upload и Compose cleanup завершились успешно.
+- Ранее подтверждённое исправление A-05 также проходит в backend suite: 81 passed.
+- Workflow run 10 завершился ожидаемым failure из-за Prettier formatting до исполнения Vitest; после форматирования тесты дошли до RED. Это не дефект приложения и не скрывалось отключением форматтера.
+- CI теперь полностью зелёный на HEAD `e5fab7cbcc003026cc8edb6244e9e1ac3704dfd8`. Проверки выполнены на GitHub Actions runner; локальный запуск в этой среде отсутствует.
+
+### A-06 — устойчивость WebSocket без принудительного 30-секундного polling
+
+- Не вводить REST polling каждые 30 секунд при живом WebSocket: это не требуется для выбранного поведения и создаёт дополнительную нагрузку.
+- Существующая схема сохранена: heartbeat ping/pong, reconnect с exponential backoff до 30 секунд, REST fallback раз в 15 секунд только при недоступном сокете, resync при успешном reconnect и при возвращении вкладки в видимую область.
+- Найдено реальное race/churn поведение: обработчик `online` напрямую вызывал `connect()` даже при активном WebSocket; несколько `online` событий во время CONNECTING могли закрыть ещё подключающийся сокет и создать дополнительные соединения.
+- RED подтверждён в CI двумя тестами в `frontend/tests/live-refresh.test.ts`.
+- Исправление в `frontend/src/widgets/dispatch-workspace/model/useLive.ts`: отдельный `online()` делает resync на уже подключённом сокете, а флаг `connecting` предотвращает параллельные подключения. На потерю соединения флаг сбрасывается; обычный reconnect/backoff и резервный REST остаются.
+- Оба новых теста прошли в run 11; весь Vitest suite 38/38 и Playwright 17/17.
+- Остаточный архитектурный риск: если Redis Channels потеряет отдельное сообщение при переполнении очереди, но соединение не закроется, клиент не имеет server-side sequence/ack cursor, чтобы немедленно обнаружить именно такой пропуск. Текущее восстановление произойдёт при следующем reconnect, online/visibility resync или пользовательском обновлении. Не добавлять периодический REST опрос без измерений и решения по пропущенным событиям; возможное отдельное улучшение — sequence/cursor reconciliation с тестами.
