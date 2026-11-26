@@ -66,9 +66,7 @@ def test_retention_keeps_sent_report_event_until_revision_is_terminal(
 
 
 @pytest.mark.django_db
-def test_retention_keeps_sent_repair_event_until_revision_is_terminal(
-    demo, settings
-):
+def test_retention_keeps_sent_repair_event_until_revision_is_terminal(demo, settings):
     from events.models import OutboxEvent
     from events.tasks import purge_outbox
     from repairs.service import save_repair
