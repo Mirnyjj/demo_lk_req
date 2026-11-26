@@ -19,28 +19,6 @@ jobs:
     name: Backend, frontend, Docker and browser E2E
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
-    env:
-          POSTGRES_DB: heat_dispatcher
-          POSTGRES_USER: heat
-          POSTGRES_PASSWORD: ci-postgres-password
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd "pg_isready -U heat -d heat_dispatcher"
-          --health-interval 3s
-          --health-timeout 3s
-          --health-retries 30
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 16379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 3s
-          --health-timeout 3s
-          --health-retries 30
-
     env:
       E2E_BASE_URL: http://127.0.0.1:8080
       COMPOSE_PROJECT_NAME: heat-dispatcher-actions-${{ github.run_id }}
