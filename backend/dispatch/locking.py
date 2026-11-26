@@ -3,7 +3,6 @@ import struct
 
 from django.db import connection
 
-
 _BUCKET_LOCK_NAMESPACE = b"heat-dispatcher:incident-bucket:v1:"
 
 
