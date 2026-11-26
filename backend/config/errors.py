@@ -2,7 +2,7 @@ import logging
 import time
 import uuid
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, RequestDataTooBig
 from django.db import DatabaseError
 from django.http import JsonResponse
 from rest_framework.exceptions import ValidationError
@@ -71,6 +71,10 @@ def request_tracking(get_response):
 def convert_error(exc):
     if isinstance(exc, ApiFailure):
         return exc
+    if isinstance(exc, RequestDataTooBig):
+        return ApiFailure(
+            "REQUEST_TOO_LARGE", 413, "Запрос превышает допустимый размер."
+        )
     if isinstance(exc, ValidationError):
         fields = (
             exc.detail

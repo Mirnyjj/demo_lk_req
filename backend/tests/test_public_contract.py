@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 from django.test import Client
 
@@ -41,6 +43,30 @@ def test_report_rejects_oversized_request_before_it_creates_signal(
         HTTP_IDEMPOTENCY_KEY="too-large",
     )
     assert response.status_code == 413
+    assert response.json()["code"] == "REQUEST_TOO_LARGE"
+    assert not Report.objects.exists()
+
+
+@pytest.mark.django_db
+def test_report_rejects_excessive_json_nesting_without_creating_signal(
+    demo, resident_client
+):
+    from reports.models import Report
+
+    client = resident_client(demo[0])
+    csrf = client.get("/api/v1/public/session").json()["csrf_token"]
+    depth = sys.getrecursionlimit() + 1
+    body = "[" * depth + "null" + "]" * depth
+    response = client.post(
+        "/api/v1/public/reports",
+        body,
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf,
+        HTTP_IDEMPOTENCY_KEY="invalid-json-depth",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "PARSE_ERROR"
     assert not Report.objects.exists()
 
 

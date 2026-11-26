@@ -5,11 +5,12 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
-from . import auth_settings
-from .dadata_settings import DADATA_RATE_LIMITS as DADATA_RATE_LIMITS
+from . import auth_settings, dadata_settings
 from .observability import LOGGING as LOGGING
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+DADATA_API_KEY, DADATA_SEARCH_CITY, DADATA_RATE_LIMITS = dadata_settings.load()
+YANDEX_MAPS_API_KEY = os.environ.get("YANDEX_MAPS_API_KEY", "").strip()
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "").lower() in {"1", "true"}
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -22,7 +23,7 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.admin_config.HeatAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -122,7 +123,6 @@ SPECTACULAR_SETTINGS = {
         "RepairStatusEnum": "repairs.models.RepairWork.Status",
     },
 }
-
 COOKIE_SECURE = os.environ.get("DJANGO_COOKIE_SECURE", "0" if DEBUG else "1") == "1"
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = COOKIE_SECURE
 CSRF_FAILURE_VIEW = "config.errors.csrf_failure"

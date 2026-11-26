@@ -1,5 +1,4 @@
-import os
-
+from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from drf_spectacular.utils import extend_schema
@@ -107,6 +106,4 @@ class AddressResolveView(PublicAddressApi):
 class MapConfigView(PublicAddressApi):
     @extend_schema(responses=MapConfig)
     def get(self, request):
-        return Response(
-            {"yandex_api_key": os.environ.get("YANDEX_MAPS_API_KEY", "").strip()}
-        )
+        return Response({"yandex_api_key": settings.YANDEX_MAPS_API_KEY})

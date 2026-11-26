@@ -8,6 +8,7 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
   let socket: WebSocket | undefined
   let heartbeat: ReturnType<typeof createLiveHeartbeat> | undefined
   let reconnect: ReturnType<typeof setTimeout>
+  let opening: ReturnType<typeof setTimeout>
   let poll: ReturnType<typeof setInterval> | undefined
   let queuedRefresh: ReturnType<typeof setTimeout> | undefined
   let stopped = false
@@ -34,6 +35,7 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
   function disconnect() {
     const previous = socket
     socket = undefined
+    clearTimeout(opening)
     heartbeat?.stop()
     heartbeat = undefined
     previous?.close()
@@ -65,10 +67,12 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
       const lost = () => {
         if (!stopped && socket === current) connectionLost()
       }
+      opening = setTimeout(lost, 10_000)
       const keepalive = createLiveHeartbeat(current, lost)
       heartbeat = keepalive
       current.addEventListener('open', () => {
         if (stopped || socket !== current) return
+        clearTimeout(opening)
         connecting = false
         connected.value = true
         reconnectDelay = 1000

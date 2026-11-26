@@ -19,6 +19,16 @@ pipeline {
         stage('Checks') {
             steps { sh 'python3 tools/quality.py check' }
         }
+        stage('Contracts') {
+            steps {
+                dir('backend') {
+                    sh 'uv audit --frozen --no-dev'
+                    sh 'uv run --frozen --env-file ../.env python manage.py spectacular --validate --fail-on-warn'
+                }
+                sh 'npm audit --prefix frontend --omit=dev'
+                sh 'npx --yes @fission-ai/openspec@2.2.0 validate --all --strict'
+            }
+        }
         stage('Images') {
             steps { sh 'docker compose --profile app build web nginx' }
         }

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import AccountDetails, { type AccountDraft } from './AccountDetails.vue'
 import { useResidentAccount } from '@/entities/session'
-import { saveProfile, errorMessage } from '@/shared/api'
+import { saveProfile } from '@/shared/api'
 
 const emit = defineEmits<{ close: [] }>()
 const account = useResidentAccount()
@@ -15,19 +15,22 @@ const draft = ref<AccountDraft>({
 const error = ref('')
 const busy = ref(false)
 async function submit() {
-  if (!draft.value.address || busy.value) return
+  const profile = account.profile
+  if (!profile || !draft.value.address || busy.value) return
   busy.value = true
   error.value = ''
   try {
-    account.profile = await saveProfile({
+    const updated = await saveProfile({
       full_name: draft.value.full_name.trim(),
       email: draft.value.email.trim(),
       building_id: draft.value.address.id,
       services: draft.value.services,
     })
+    if (account.profile !== profile) return
+    account.setProfile(updated)
     emit('close')
   } catch (cause) {
-    error.value = errorMessage(cause)
+    if (account.profile === profile) error.value = account.handleError(cause)
   } finally {
     busy.value = false
   }

@@ -1,9 +1,10 @@
 import json
 import logging
-import os
 from time import sleep
 from urllib import request
 from urllib.error import HTTPError, URLError
+
+from django.conf import settings
 
 logger = logging.getLogger(__name__)
 SUGGESTION_URL = "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address"
@@ -65,7 +66,7 @@ class DaData:
 
 def address_provider():
     return DaData(
-        os.environ.get("DADATA_API_KEY", "").strip(),
-        os.environ.get("DADATA_SEARCH_CITY", "Самара").strip() or "Самара",
+        settings.DADATA_API_KEY,
+        settings.DADATA_SEARCH_CITY,
         request.urlopen,
     )

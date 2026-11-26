@@ -9,21 +9,51 @@ import {
   errorMessage,
 } from '@/shared/api'
 
+export function isResidentSessionError(cause: unknown) {
+  return (
+    cause instanceof ApiError &&
+    (cause.status === 401 || (cause.status === 403 && cause.payload.code === 'RESIDENT_REQUIRED'))
+  )
+}
+
 export const useResidentAccount = defineStore('resident-account', () => {
   const profile = ref<ResidentProfile | null>(null)
   const busy = ref(false)
   const error = ref('')
+  const authRequired = ref(false)
+  let generation = 0
+
+  function setProfile(value: ResidentProfile | null) {
+    generation++
+    profile.value = value
+    authRequired.value = false
+  }
 
   async function check() {
+    const version = ++generation
     try {
-      profile.value = await getProfile()
+      const next = await getProfile()
+      if (version !== generation) return !!profile.value
+      setProfile(next)
       return true
     } catch (cause) {
-      profile.value = null
-      if (!(cause instanceof ApiError && [401, 403].includes(cause.status))) error.value = errorMessage(cause)
+      if (version !== generation) return !!profile.value
+      setProfile(null)
+      if (!isResidentSessionError(cause)) error.value = errorMessage(cause)
       return false
     }
   }
+
+  function handleError(cause: unknown) {
+    const message = errorMessage(cause)
+    if (isResidentSessionError(cause)) {
+      setProfile(null)
+      error.value = message
+      authRequired.value = true
+    }
+    return message
+  }
+
   async function run(action: () => Promise<void>) {
     if (busy.value) return false
     busy.value = true
@@ -40,16 +70,20 @@ export const useResidentAccount = defineStore('resident-account', () => {
   }
   const signIn = (username: string, password: string) =>
     run(async () => {
-      profile.value = await accountWrite<ResidentProfile>('login', { username, password })
+      setProfile(await accountWrite<ResidentProfile>('login', { username, password }))
     })
   const register = (body: Registration) =>
     run(async () => {
-      profile.value = await accountWrite<ResidentProfile>('register', body)
+      setProfile(await accountWrite<ResidentProfile>('register', body))
     })
   const signOut = () =>
     run(async () => {
-      await accountWrite('logout', {})
-      profile.value = null
+      try {
+        await accountWrite('logout', {})
+      } catch (cause) {
+        if (!isResidentSessionError(cause)) throw cause
+      }
+      setProfile(null)
     })
-  return { profile, busy, error, check, signIn, register, signOut }
+  return { profile, busy, error, authRequired, check, handleError, setProfile, signIn, register, signOut }
 })

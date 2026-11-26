@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from catalog.demo_data import catalog, seed_works
+from events.service import wait_for_delivery
 
 
 def credentials():
@@ -34,8 +35,17 @@ def credentials():
 class Command(BaseCommand):
     help = "Создаёт синтетические справочники, работы и настроенные учётные записи."
 
-    @transaction.atomic
     def handle(self, *args, **options):
+        house_count, staff_count = self._seed()
+        wait_for_delivery()
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Демо подготовлено. Домов: {house_count}, сотрудников: {staff_count}."
+            )
+        )
+
+    @transaction.atomic
+    def _seed(self):
         accounts = credentials()
         houses = catalog()
         seed_works(houses)
@@ -51,8 +61,4 @@ class Command(BaseCommand):
             user.save()
             if not admin:
                 user.groups.add(group)
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Демо подготовлено. Домов: {len(houses)}, сотрудников: {len(accounts)}."
-            )
-        )
+        return len(houses), len(accounts)

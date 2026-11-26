@@ -48,6 +48,17 @@ class DispatchConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)
         await self.send_json(event["payload"])
 
+    async def receive(self, text_data=None, bytes_data=None, **kwargs):
+        if text_data is None:
+            await self.close(code=1003)
+            return
+        try:
+            content = await self.decode_json(text_data)
+        except (ValueError, RecursionError):
+            await self.close(code=1007)
+            return
+        await self.receive_json(content, **kwargs)
+
     async def receive_json(self, content, **kwargs):
         if content == {"type": "ping"} and await self._require_access():
             await self.channel_layer.group_add(DISPATCH_GROUP, self.channel_name)

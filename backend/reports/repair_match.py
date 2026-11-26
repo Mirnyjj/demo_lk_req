@@ -1,3 +1,5 @@
+from django.db.models import Exists, OuterRef
+
 from repairs.models import RepairRevision, RepairWork
 from repairs.selectors import active_by_building
 
@@ -58,9 +60,15 @@ def _covered(data, report):
 
 
 def completion_candidate(report):
+    completion = RepairRevision.objects.filter(
+        repair_id=OuterRef("pk"),
+        before__status="ACTIVE",
+        before__service=report.service,
+        after__status="COMPLETED",
+    )
     completions = RepairWork.objects.filter(
+        Exists(completion),
         status="COMPLETED",
-        service=report.service,
         actual_completed_at__gte=report.received_at,
     )
     if not completions.exists():

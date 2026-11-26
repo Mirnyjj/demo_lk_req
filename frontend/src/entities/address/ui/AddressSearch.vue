@@ -44,6 +44,7 @@ async function choose(address: AddressSuggestion) {
 }
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (showList.value) event.preventDefault()
     open.value = false
     active.value = -1
   } else if (matches.value.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
@@ -59,9 +60,9 @@ function keydown(event: KeyboardEvent) {
           ? last
           : active.value - 1
     document.getElementById(`${id}-option-${active.value}`)?.scrollIntoView?.({ block: 'nearest' })
-  } else if (event.key === 'Enter' && showList.value && active.value >= 0) {
+  } else if (event.key === 'Enter' && showList.value) {
     event.preventDefault()
-    choose(matches.value[active.value])
+    if (active.value >= 0) void choose(matches.value[active.value])
   }
 }
 </script>

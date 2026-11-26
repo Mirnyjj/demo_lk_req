@@ -4,7 +4,7 @@ version = "1.1.0"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "Django>=5.2,<5.3",
-    "djangorestframework>=3.16,<3.17",
+    "djangorestframework>=3.18.2,<3.19",
     "drf-spectacular>=0.29,<1",
     "psycopg[binary]>=3.2,<4",
     "dj-database-url>=3,<4",

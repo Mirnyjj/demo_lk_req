@@ -2,17 +2,22 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from acceptance_support import make_incident
 from django.utils import timezone
+
+from dispatch.actions import apply_action
+from events import reconcile
+from events.models import OutboxEvent, OutboxEventKey
+from events.service import enqueue
+from events.tasks import purge_outbox
+from reports.models import Report
+from reports.revisions import change_report
 
 
 @pytest.mark.django_db
 def test_outbox_retention_purges_only_old_sent_events_and_keeps_dedupe_keys(
     settings,
 ):
-    from events.models import OutboxEvent, OutboxEventKey
-    from events.service import enqueue
-    from events.tasks import purge_outbox
-
     settings.OUTBOX_RETENTION_DAYS = 30
     now = timezone.now()
     old_id, fresh_id, pending_id, leased_id = [uuid4() for _ in range(4)]
@@ -48,10 +53,6 @@ def test_outbox_retention_purges_only_old_sent_events_and_keeps_dedupe_keys(
 def test_retention_keeps_sent_report_event_until_revision_is_terminal(
     demo, send_report, settings
 ):
-    from events.models import OutboxEvent
-    from events.tasks import purge_outbox
-    from reports.models import Report
-
     settings.OUTBOX_FAST_DELIVERY = False
     send_report(demo[0], "outbox-retention-report")
     report = Report.objects.get()
@@ -73,9 +74,41 @@ def test_retention_keeps_sent_report_event_until_revision_is_terminal(
 
 
 @pytest.mark.django_db
+def test_retention_purges_sent_revision_cancelled_by_incident_resolution(
+    demo, send_report, settings, monkeypatch
+):
+    settings.OUTBOX_RETENTION_DAYS = 30
+    incident = make_incident(demo, send_report)
+    report = Report.objects.order_by("received_at").first()
+    requested = change_report(report.pk, report.version, None)
+    event = OutboxEvent.objects.get(
+        entity_id=requested.pk,
+        revision=requested.processing_revision,
+        type=OutboxEvent.Type.PROCESS_REPORT,
+    )
+    now = timezone.now()
+    OutboxEvent.objects.filter(pk=event.pk).update(
+        state=OutboxEvent.State.SENT, sent_at=now - timedelta(days=31)
+    )
+    assert purge_outbox(now=now) == 0
+
+    def resolve_before_enqueue(*args):
+        apply_action(
+            incident.pk,
+            "resolve",
+            {"version": incident.version, "reason": "Обработка завершена"},
+            None,
+        )
+        assert purge_outbox(now=now) == 1
+        return enqueue(*args)
+
+    monkeypatch.setattr(reconcile, "enqueue", resolve_before_enqueue)
+    reconcile.reconcile(now=now)
+    assert not OutboxEvent.objects.filter(pk=event.pk).exists()
+
+
+@pytest.mark.django_db
 def test_retention_keeps_sent_repair_event_until_revision_is_terminal(demo, settings):
-    from events.models import OutboxEvent
-    from events.tasks import purge_outbox
     from repairs.service import save_repair
 
     settings.OUTBOX_FAST_DELIVERY = False

@@ -102,3 +102,28 @@ it('получает координаты внешнего адреса посл
   expect(JSON.parse(resolution?.body as string)).toEqual({ suggestion: 'signed.suggestion' })
   expect(view.emitted()['update:modelValue']).toContainEqual([house])
 })
+
+it('не отдаёт Enter и первый Escape форме, пока открыт список адресов', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('fetch', async () => Response.json([spruce]))
+  const { emitted } = render(AddressSearch, { props: { modelValue: null } })
+  const input = screen.getByRole('combobox')
+  input.focus()
+  await fireEvent.update(input, 'Ел')
+  await vi.advanceTimersByTimeAsync(250)
+  expect(screen.getByRole('option').textContent).toContain(spruce.label)
+
+  function press(key: string) {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const enterHandled = press('Enter')
+  const escapeHandled = press('Escape')
+  await nextTick()
+  expect([enterHandled, escapeHandled]).toEqual([true, true])
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(document.activeElement).toBe(input)
+  expect(emitted()['update:modelValue'] ?? []).not.toContainEqual([spruce])
+  expect(press('Escape')).toBe(false)
+})

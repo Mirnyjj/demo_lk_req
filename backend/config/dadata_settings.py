@@ -12,3 +12,11 @@ DADATA_RATE_LIMITS = {
         int(os.environ.get("DADATA_RESOLVE_RATE_WINDOW_SECONDS", 600)),
     ),
 }
+
+
+def load():
+    return (
+        os.environ.get("DADATA_API_KEY", "").strip(),
+        os.environ.get("DADATA_SEARCH_CITY", "").strip() or "Самара",
+        DADATA_RATE_LIMITS,
+    )

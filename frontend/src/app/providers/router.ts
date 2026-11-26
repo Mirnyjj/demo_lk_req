@@ -13,7 +13,7 @@ export function createAppRouter(pinia: Pinia) {
       {
         path: '/report/:token',
         component: () => import('@/pages/report'),
-        meta: { resident: true },
+        meta: { resident: 'optional' },
       },
       { path: '/dispatch', component: () => import('@/pages/dispatch') },
       {
@@ -24,8 +24,10 @@ export function createAppRouter(pinia: Pinia) {
   })
 
   router.beforeEach(async (to) => {
-    if (to.meta.resident && !(await useResidentAccount(pinia).check()))
-      return { path: '/login', query: { next: to.fullPath } }
+    if (to.meta.resident) {
+      const signedIn = await useResidentAccount(pinia).check()
+      if (!signedIn && to.meta.resident === true) return { path: '/login', query: { next: to.fullPath } }
+    }
   })
 
   return router
