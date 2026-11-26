@@ -37,14 +37,10 @@ it('восстанавливается через REST при недоступн
 
   TestSocket.instances[2].dispatchEvent(new Event('open'))
   expect(requests).toBe(2)
-  await vi.advanceTimersByTimeAsync(29_999)
+  await vi.advanceTimersByTimeAsync(60_000)
   expect(requests).toBe(2)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(requests).toBe(3)
-  await vi.advanceTimersByTimeAsync(30_000)
-  expect(requests).toBe(4)
   expect(TestSocket.instances[2].sent).toEqual([{ type: 'ping' }, { type: 'ping' }, { type: 'ping' }])
 
   document.dispatchEvent(new Event('visibilitychange'))
-  expect(requests).toBe(5)
+  expect(requests).toBe(3)
 })
