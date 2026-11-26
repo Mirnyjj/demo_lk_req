@@ -1,18 +1,19 @@
 import os
 
+REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:56379/0")
 LOGIN_RATE_LIMIT = int(os.environ.get("LOGIN_RATE_LIMIT", 5))
 LOGIN_RATE_WINDOW_SECONDS = int(os.environ.get("LOGIN_RATE_WINDOW_SECONDS", 900))
 
 
-def cache_settings(redis_url):
+def cache_settings():
     return {
         "auth_rate_limit": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": redis_url,
+            "LOCATION": REDIS_URL,
             "KEY_PREFIX": "heat-auth-rate-limit",
         }
     }
 
 
-def django_settings(redis_url):
-    return cache_settings(redis_url), LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS
+def django_settings():
+    return cache_settings(), LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS
