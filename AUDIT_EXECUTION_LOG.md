@@ -292,3 +292,13 @@ Commit `9d300cc425bca50f9fae6e51f04a7772b2e3f49a` проверен полным 
 - Регрессионный тест параметризован для `/api/v1/session/login` и `/api/v1/resident/login`, проверяет HTTP 503 и код отказа.
 - Успешный вход по-прежнему очищает счётчик. Если Redis отказывает только на этапе очистки, warning сохраняется, старый счётчик истечёт по TTL; это может временно ограничить пользователя, но не создаёт fail-open обхода.
 - Полный GitHub Actions run 93: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45789742427 — success на commit `30616529b7b31e5d4f7e0382fdf20d839ce59945`. Backend pytest 98 passed; frontend 38 passed; Playwright 17 passed; Ruff, OpenAPI, Docker/Compose, seed, HTTP smoke, artifacts и cleanup — success.
+
+
+## A-04 — отключение DEBUG и защита от clickjacking (26.11.2026)
+
+- RED подтверждён: Django API response не содержал `X-Frame-Options`; браузерный UI мог быть встроен во frame.
+- `.env.example` и `tools/bootstrap.py` устанавливают `DJANGO_DEBUG=0`; для локального HTTP явно задан `DJANGO_COOKIE_SECURE=0`. В production secure-cookie можно включить независимо от DEBUG.
+- В Django добавлен `XFrameOptionsMiddleware`; значение по умолчанию Django `X_FRAME_OPTIONS=DENY` применяется к API/Admin.
+- Nginx выдаёт `X-Frame-Options: DENY`; в `location /report/` повторены `X-Content-Type-Options`, `Referrer-Policy` и frame policy, поскольку локальные `add_header` заменяют наследование родительского уровня.
+- `tools/smoke.py` проверяет обязательные security headers на корневом UI и report SPA; unit test проверяет саму проверку заголовков. Backend test проверяет anti-framing на Django endpoint и runtime debug/cookie policy.
+- Полный GitHub Actions run 98: https://github.com/Mirnyjj/demo_lk_req/actions/runs/45791974998 — success на commit `8f99de2678ab54568f4c129784def559ac66c23a`. Backend pytest 100 passed; frontend 38 passed; Playwright 17 passed; Ruff, OpenAPI, Docker/Compose, seed, HTTP smoke/security headers, artifacts и cleanup — success.
