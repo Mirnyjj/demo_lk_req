@@ -11,7 +11,7 @@
   border-radius: 10px;
 }
 .filters .field {
-  flex: 1 1 125px;
+  flex: 1 1 min(100%, 8rem);
   grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
 }
@@ -21,6 +21,7 @@
 .filters label {
   font-size: 0.82rem;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .filters select,
 .filters input:not([type='checkbox']) {
@@ -32,6 +33,9 @@
 .filters .button {
   font-size: 0.85rem;
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .filters .app-select-trigger {
   min-height: 44px;
@@ -47,6 +51,7 @@
   padding: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 .filter-panel summary span {
   float: right;

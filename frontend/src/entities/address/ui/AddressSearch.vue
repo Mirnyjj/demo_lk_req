@@ -121,8 +121,11 @@ function keydown(event: KeyboardEvent) {
     </ul>
     <div :id="id + '-status'" class="field-hint" role="status">
       <span v-if="state === 'loading'">Ищем адрес…</span>
+      <span v-else-if="state === 'loadingExternal'">Ищем дополнительные адреса…</span>
       <span v-else-if="state === 'resolving'">Уточняем адрес дома…</span>
-      <span v-else-if="state === 'error'">{{ error }}</span>
+      <span v-else-if="state === 'error'">
+        {{ matches.length ? 'Дополнительный поиск недоступен. Можно выбрать адрес из подсказок.' : error }}
+      </span>
       <span v-else-if="state === 'ready' && !matches.length">Дом не найден.</span>
       <span v-else-if="showList">Подсказок {{ matches.length }}</span>
     </div>

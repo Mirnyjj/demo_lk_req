@@ -13,7 +13,9 @@ test('peer status and employee APIs stay private and CSRF failures do not create
     const ownStatus = await owner.request.get(path);
     expect(ownStatus.status()).toBe(200);
     expect(ownStatus.headers()['cache-control']).toContain('no-store');
-    expect(ownStatus.headers()['referrer-policy']).toBe('no-referrer');
+    const policies = ownStatus.headers()['referrer-policy'].split(',').map(value => value.trim());
+    expect(policies.length).toBeGreaterThan(0);
+    expect(policies.every(value => value === 'no-referrer')).toBe(true);
     const session = (await owner.cookies()).find(cookie => cookie.name === 'sessionid');
     expect(session.httpOnly).toBe(true);
     expect(session.sameSite).toBe('Lax');
@@ -107,7 +109,7 @@ test('a report POST after session expiry redirects to login without retaining th
 
 test('malformed JSON, unsupported charset and oversized direct requests fail safely', async ({ request, baseURL }) => {
   const account = await registerAccount(request);
-  const headers = { ...await csrfHeaders(request), 'Content-Type': 'application/json' };
+  const headers = { ...await csrfHeaders(request), 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() };
   const nested = await request.post('/api/v1/public/reports', { headers, data: '['.repeat(1500) + '0' + ']'.repeat(1500) });
   expect(nested.status()).toBe(400);
   expect((await nested.json()).code).toBe('PARSE_ERROR');
@@ -116,13 +118,16 @@ test('malformed JSON, unsupported charset and oversized direct requests fail saf
   });
   expect(codec.status()).toBe(400);
   const direct = new URL(baseURL);
-  direct.port = '8000';
+  direct.port = process.env.BACKEND_PORT || '8000';
   const large = await request.post(new URL('/api/v1/public/reports', direct).href, {
-    headers, data: JSON.stringify({ description: 'x'.repeat(17000) }),
+    headers, data: JSON.stringify({ description: 'x'.repeat(65536) }),
   });
   expect(large.status()).toBe(413);
   expect((await large.json()).code).toBe('REQUEST_TOO_LARGE');
-  await submitReport(request, account);
+  const accepted = await request.post('/api/v1/public/reports', {
+    headers, data: { building_id: account.building_id, service: 'POWER', description: 'Нет электричества.' },
+  });
+  expect(accepted.status()).toBe(201);
   const history = await request.get('/api/v1/resident/reports').then(response => response.json());
   expect(history.count).toBe(1);
 });

@@ -86,6 +86,7 @@ it('получает координаты внешнего адреса посл
     calls.push({ url, options })
     if (url.endsWith('/resolve')) return Response.json(house)
     if (url.endsWith('/session')) return Response.json({ csrf_token: 'csrf' })
+    if (new URL(url, location.origin).searchParams.get('include_external') !== '1') return Response.json([])
     return Response.json([{ id: null, suggestion: 'signed.suggestion', label: house.label, district: '' }])
   })
 
