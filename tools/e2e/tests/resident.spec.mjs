@@ -70,7 +70,12 @@ test('the resident edits their address on mobile with keyboard selection', async
   await page.goto('/account');
   await page.getByRole('button', { name: 'Адрес и услуги', exact: true }).click();
   const address = page.getByRole('combobox', { name: 'Адрес дома' });
+  const suggestions = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/v1/public/addresses' && url.searchParams.get('q') === 'Солнечная';
+  });
   await address.fill('Солнечная');
+  expect((await suggestions).ok()).toBe(true);
   await expect(page.getByRole('option').first()).toBeVisible();
   await address.press('ArrowDown');
   await address.press('Enter');

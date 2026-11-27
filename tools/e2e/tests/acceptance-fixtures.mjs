@@ -33,6 +33,10 @@ export async function submitReport(request, account, description = 'Нет эл�
 export async function assertReflow(page) {
   const size = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
   expect(size.document).toBeLessThanOrEqual(size.viewport + 1);
+  for (const filter of await page.locator('.filters:visible').all()) {
+    const dimensions = await filter.evaluate(element => ({ content: element.scrollWidth, inner: element.clientWidth }));
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.inner + 1);
+  }
   const dialogs = page.locator('dialog[open]');
   if (await dialogs.count()) {
     const dimensions = await dialogs.evaluate(dialog => ({

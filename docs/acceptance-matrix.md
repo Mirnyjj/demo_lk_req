@@ -14,16 +14,16 @@
 | AC-06 | Повторы одной сессии/разные услуги/вне окна не достигают порога | `test_dispatch_workflow.py; test_acceptance_lifecycle.py` | Нужна сводная проверка всех вариантов |
 | AC-07 | Конкурентное достижение порога | `test_acceptance_races.py` | Есть PostgreSQL transaction test |
 | AC-08 | P2 близость больницы, затем P1 при включении дома | `test_acceptance_lifecycle.py` | Тест подтверждает исторический приоритет; последовательность P2→P1 проверить отдельно |
-| AC-09 | Повтор POST с прежним ключом идемпотентен | `test_public_contract.py; test_resident_portal.py` | Проверены повтор и конфликт тела; сетевой timeout E2E отдельно |
+| AC-09 | Повтор POST с прежним ключом идемпотентен | `test_public_contract.py; test_resident_portal.py; resident.spec.mjs; security-journeys.spec.mjs` | Потеря ответа после принятого POST и offline/retry проверены через UI: история содержит ровно одну запись; конфликт тела проверяется backend |
 | AC-10 | Два диспетчера: одно назначение и 409 | `test_acceptance_races.py; test_dispatch_workflow.py` | Есть PostgreSQL concurrency test |
 | AC-11 | Публикация ремонта: полное/частичное покрытие | `test_repair_processing_live.py; test_acceptance_extended.py` | Нужно подтвердить полный API сценарий и UI |
 | AC-12 | Несколько активных ремонтов требуют ручной проверки | `test_acceptance_extended.py` | Есть тест AMBIGUOUS_REPAIR |
 | AC-13 | Redis down после приёма: сохранение и восстановление | `test_recovery.py; test_outbox.py` | Есть broker-down сценарий |
 | AC-14 | WebSocket reconnect/REST recovery | `test_websocket.py; live-connection.test.ts; live-refresh.test.ts; live.spec.mjs` | 26.11: общий quality + реальные pong/reconnect E2E успешны; зависший CONNECTING восстанавливается по таймауту. 30s polling заменён fallback при недоступном WS |
-| AC-15 | Гость/неизвестная ссылка не раскрывают данные | `test_public_contract.py; test_resident_boundaries.py` | Нужна сверка всех endpoint и ролей |
-| AC-16 | После resolve старые голоса не воскресают | `test_acceptance_lifecycle.py; test_acceptance_merge.py` | Есть закрытие и новый сигнал |
-| AC-17 | Ручной приоритет и сброс | `test_acceptance_lifecycle.py` | Есть сохранение peak после сброса |
-| AC-18 | Мобильность и клавиатурная навигация | `responsive.spec.mjs; account.spec.mjs; submission.test.ts` | Браузерные сценарии есть; полный accessibility audit не подтверждён |
+| AC-15 | Гость/неизвестная ссылка не раскрывают данные | `test_public_contract.py; test_resident_boundaries.py; security-journeys.spec.mjs` | Браузер: чужой статус 404, сотруднический API 403 жителю, истечение cookie очищает кабинет, CSRF не создаёт запись; полная сверка всех endpoint/ролей отдельно |
+| AC-16 | После resolve старые голоса не воскресают | `test_acceptance_lifecycle.py; test_acceptance_merge.py; dispatcher-acceptance.spec.mjs` | Реальный UI: три независимых жителя → resolve → все прежние сигналы INCIDENT_RESOLVED → новый сигнал WAITING_CLUSTER без нового инцидента |
+| AC-17 | Ручной приоритет и сброс | `test_acceptance_lifecycle.py; dispatcher-acceptance.spec.mjs` | Браузерный P1 → автоматический P3 с API-проверкой manual_priority; historical peak отдельно backend |
+| AC-18 | Мобильность и клавиатурная навигация | `responsive.spec.mjs; account.spec.mjs; ui-acceptance.spec.mjs` | Реальный resize 320–1920, текст 200%, Escape/Enter/возврат focus, длинные адреса; Linux reflow дополнительно. Полный WCAG и физические устройства не подтверждены |
 | AC-19 | Завершение ремонта сохраняет историю и исключает голоса | `test_repair_processing_live.py; test_acceptance_extended.py` | Требуется отдельная проверка внутри окна и инцидента |
 | AC-20 | Отмена ремонта не выдаёт ложное завершение | `test_acceptance_extended.py; test_repair_processing_live.py` | Есть отмена и повторная обработка |
 | AC-21 | Изменение покрытия ремонта пересчитывает старые и новые дома | `test_acceptance_extended.py; test_repair_revisions.py` | Есть сценарий удаления дома из покрытия |
@@ -36,10 +36,10 @@
 | AC-28 | Повтор после истечения токена и изменённое тело | `test_public_contract.py` | Есть stale-token exact replay и 409 изменённого тела |
 | AC-29 | Публичные статусы UNKNOWN/error/resolved/completed/scheduled | `test_public_contract.py; test_resident_portal.py` | Нужна таблица всех публичных ответов |
 | AC-30 | Старая ссылка показывает актуальный реестр без нового голоса | `test_resident_portal.py; test_public_contract.py` | Нужно подтвердить future/history комбинацию |
-| AC-31 | Фильтры очереди/карты, bbox и MAP_TOO_DENSE | `test_map_contract.py; test_address_heatmap.py; heatmap.spec.mjs` | API-фильтрация, bbox и MAP_TOO_DENSE прошли в общем PostgreSQL-прогоне, изменение теплового слоя — в E2E. Полная браузерная сверка очереди и карты для всех фильтров остаётся открытой |
+| AC-31 | Фильтры очереди/карты, bbox и MAP_TOO_DENSE | `test_map_contract.py; test_address_heatmap.py; heatmap.spec.mjs; map-acceptance.spec.mjs` | Браузер: общий контрольный сигнал при услуге/районе/статусе/приоритете/периоде, bbox сохраняет общий счётчик; инъекция MAP_TOO_DENSE проверяет ошибку и восстановление UI. Настоящий лимит подтверждён PostgreSQL-тестом; нагрузка карты отдельно |
 | AC-32 | История RepairRevision отличает принятый до/после завершения | `test_repair_revisions.py; test_repair_processing_live.py` | 26.11: PostgreSQL регрессия проверяет received_at = actual_completed_at и более поздний сигнал при смене услуги; первый REPAIR_COMPLETED, второй WAITING_CLUSTER. Полный набор истории оценивается отдельно |
 | AC-33 | Закрытые сигналы не возвращаются через classify/reprocess | `test_acceptance_lifecycle.py; test_recovery.py` | Есть REPORT_FINALIZED regression |
-| AC-34 | Независимые ReporterSession и две сессии сотрудников | `account.spec.mjs; resident.spec.mjs; test_resident_portal.py` | Нужно проверить независимость браузерных контекстов в E2E |
+| AC-34 | Независимые ReporterSession и две сессии сотрудников | `dispatcher-acceptance.spec.mjs; live.spec.mjs; test_resident_portal.py` | Три отдельных resident-контекста дают три голоса; два сотрудника получают live-изменения, несохранённый черновик не теряется. Конкурентный claim/409 отдельно PostgreSQL |
 | AC-35 | Peak P1 сохраняется после исправления и ручного P3 | `test_acceptance_lifecycle.py` | Есть тест historical priority |
 | AC-36 | Redis down + лимит + idempotent replay | `test_recovery.py; test_address_rate_limit.py` | Есть broker-down и rate-limit tests |
 | AC-37 | Одновременная публикация второго ремонта и обработка | `test_repair_processing_live.py; test_repair_revisions.py` | Нужен конкурентный PostgreSQL тест точного race |

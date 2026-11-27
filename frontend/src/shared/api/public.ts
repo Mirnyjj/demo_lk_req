@@ -51,6 +51,9 @@ export type ReportInput = {
   confirmation_token: string | null
 }
 
+export const findLocalAddresses = (query: string, signal: AbortSignal) =>
+  request<Address[]>('/public/addresses?' + new URLSearchParams({ q: query }), { signal })
+
 export const findAddresses = (query: string, signal: AbortSignal) =>
   request<AddressSuggestion[]>(
     '/public/addresses?' + new URLSearchParams({ q: query, include_external: '1' }),

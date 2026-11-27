@@ -31,6 +31,10 @@ test('login and expanded dispatcher fit 320 CSS pixels with doubled text', async
   await page.evaluate(() => document.documentElement.style.fontSize = '200%');
   await page.locator('.filter-panel summary').click();
   await assertReflow(page);
+  for (const font of ['Arial', 'Verdana']) {
+    await page.evaluate(font => document.documentElement.style.fontFamily = font, font);
+    await assertReflow(page);
+  }
 });
 
 test('address Escape closes suggestions before the repair dialog and restores focus', async ({ page }) => {
