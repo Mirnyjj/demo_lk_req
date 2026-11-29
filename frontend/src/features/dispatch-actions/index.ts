@@ -1,4 +1,5 @@
 export { default as BuildingManager } from './ui/BuildingManager.vue'
+export { default as BuildingCoverage } from './ui/BuildingCoverage.vue'
 export { default as ManualIncident } from './ui/ManualIncident.vue'
 export { default as IncidentOperations } from './ui/IncidentOperations.vue'
 export { default as RepairEditor } from './ui/RepairEditor.vue'

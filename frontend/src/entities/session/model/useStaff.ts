@@ -13,12 +13,7 @@ export const useStaff = defineStore('staff', () => {
   async function check() {
     staff.value = null
     await run(async () => {
-      try {
-        staff.value = await getStaff()
-      } catch (cause) {
-        if (cause instanceof ApiError && [401, 403].includes(cause.status)) staff.value = null
-        else throw cause
-      }
+      staff.value = await getStaff()
     })
   }
 

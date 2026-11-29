@@ -6,7 +6,7 @@ import RepairEditor from '../src/features/dispatch-actions/ui/RepairEditor.vue'
 import type { Address, Repair } from '../src/shared/api'
 
 export const houses: Address[] = [
-  { id: 1, label: 'Самара, Солнечная, 1', district: 'Северный', services: ['HEATING'] },
+  { id: 1, label: 'Самара, Солнечная, 1', district: 'Северный', services: ['HEATING', 'HOT_WATER'] },
   { id: 2, label: 'Самара, Еловая, 2', district: 'Северный', services: ['HEATING'] },
   { id: 3, label: 'Самара, Новая, 3', district: 'Северный', services: ['POWER'] },
 ]
@@ -61,11 +61,17 @@ export async function chooseHouse(street: string) {
   await fireEvent.click(await screen.findByRole('option'))
 }
 
-export async function chooseStatus(name: string) {
-  await fireEvent.keyDown(screen.getByRole('combobox', { name: 'Статус' }), { key: 'Enter' })
+export async function openSelect(field: string) {
+  await fireEvent.keyDown(screen.getByRole('combobox', { name: field }), { key: 'Enter' })
+}
+
+export async function chooseOption(field: string, name: string) {
+  await openSelect(field)
   await fireEvent.keyDown(await screen.findByRole('option', { name }), { key: 'Enter' })
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 }
+
+export const chooseStatus = (name: string) => chooseOption('Статус', name)
 
 export async function save() {
   await fireEvent.submit(

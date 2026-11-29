@@ -26,7 +26,7 @@ it('восстанавливает профиль вошедшего жител�
       signedIn = false
       return new Response(null, { status: 204 })
     }
-    return signedIn ? Response.json(profile) : Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 })
+    return signedIn ? Response.json(profile) : new Response(null, { status: 204 })
   })
   const account = useResidentAccount()
   await account.check()
@@ -85,7 +85,7 @@ it.each(['выход жителя', 'вход другого жителя', 'в�
     const otherProfile = { ...profile, id: 8, account_number: '000000000008', username: 'other' }
     let resolveCheck: ((value: Response) => void) | undefined
     vi.stubGlobal('fetch', async (url: string) => {
-      if (url.endsWith('/resident/profile'))
+      if (url.endsWith('/resident/session'))
         return new Promise<Response>((resolve) => (resolveCheck = resolve))
       if (url.endsWith('/public/session')) return Response.json({ csrf_token: 'csrf' })
       if (url.endsWith('/resident/login')) return Response.json(otherProfile)
@@ -104,9 +104,7 @@ it.each(['выход жителя', 'вход другого жителя', 'в�
     else if (isResident) await account.signIn(otherProfile.username, 'test-password')
     else await useStaff().signIn('dispatcher', 'test-password')
 
-    resolveCheck!(
-      isResident ? Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 }) : Response.json(profile),
-    )
+    resolveCheck!(isResident ? new Response(null, { status: 204 }) : Response.json(profile))
     expect(await checking).toBe(isResident)
     expect(account.profile).toEqual(isResident ? otherProfile : null)
   },

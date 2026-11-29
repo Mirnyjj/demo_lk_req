@@ -19,8 +19,10 @@ def test_resident_registration_rejects_common_and_numeric_passwords(demo, passwo
             "password": password,
             "building_id": demo[0].pk,
             "services": ["HEATING"],
+            "consent_version": "demo-2026-11-28",
         },
         content_type="application/json",
         HTTP_X_CSRFTOKEN=csrf,
     )
     assert response.status_code == 400
+    assert "password" in response.json()["fields"]

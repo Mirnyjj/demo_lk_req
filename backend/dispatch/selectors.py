@@ -5,6 +5,7 @@ from catalog.choices import Service
 from config.api import AwareDateTimeField
 from config.errors import ApiFailure
 from repairs.models import RepairWork
+from repairs.selectors import REPAIR_BUILDING_RELATIONS
 from reports.models import Report
 
 from .models import OPEN_STATES, Incident, IncidentMembership, IncidentState, Priority
@@ -97,7 +98,7 @@ def report_results(filters):
 
 
 def repair_results(filters):
-    query = RepairWork.objects.prefetch_related("buildings__district")
+    query = RepairWork.objects.prefetch_related(*REPAIR_BUILDING_RELATIONS)
     state = filters.get("state", "ALL")
     if state != "ALL":
         _state_filter(state, RepairWork.Status.values)

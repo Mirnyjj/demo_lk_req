@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { consentVersion } from './acceptance-fixtures.mjs';
 
 async function enterReport(page) {
   await registerResident(page);
@@ -13,7 +14,7 @@ async function registerResident(page) {
   const result = await page.request.post('/api/v1/resident/register', {
     headers: { 'X-CSRFToken': session.csrf_token }, data: {
       username, password: 'HeatDemo!29Pass', full_name: 'Тестовый Житель', email: username + '@example.test',
-      building_id: houses[0].id, services: ['HEATING'],
+      building_id: houses[0].id, services: ['HEATING'], consent_version: consentVersion,
     },
   });
   expect(result.status()).toBe(201);

@@ -21,7 +21,8 @@ it.each([
   const denied = () => Response.json({ code: scenario.code }, { status: scenario.status })
   const result = { ...report, service: 'HEATING' }
   vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
-    if (path.endsWith('/resident/profile')) return signedIn ? Response.json(profile) : denied()
+    if (path.endsWith('/resident/session'))
+      return signedIn ? Response.json(profile) : new Response(null, { status: 204 })
     if (path.endsWith('/resident/login')) {
       signedIn = true
       return Response.json(profile)
@@ -78,7 +79,7 @@ it.each([
   { path: '/', status: 403, code: 'RESIDENT_REQUIRED' },
 ])('завершает сеанс после $code при проверке работ на $path', async ({ path, status, code }) => {
   vi.stubGlobal('fetch', async (url: string) => {
-    if (url.endsWith('/resident/profile')) return Response.json(profile)
+    if (url.endsWith('/resident/session')) return Response.json(profile)
     if (url.includes('/public/buildings/')) return Response.json({ code }, { status })
     return Response.json({ count: 0, previous: null, next: null, results: [] })
   })

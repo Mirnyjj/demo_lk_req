@@ -16,6 +16,8 @@ export function createAppRouter(pinia: Pinia) {
         meta: { resident: 'optional' },
       },
       { path: '/dispatch', component: () => import('@/pages/dispatch') },
+      { path: '/privacy', component: () => import('@/pages/privacy'), props: { kind: 'policy' } },
+      { path: '/consent', component: () => import('@/pages/privacy'), props: { kind: 'consent' } },
       {
         path: '/:pathMatch(.*)*',
         component: () => import('@/pages/not-found'),

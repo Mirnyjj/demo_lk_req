@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { signInDispatcher } from './heatmap-fixtures.mjs';
 import { write } from './live-fixtures.mjs';
-import { assertReflow } from './acceptance-fixtures.mjs';
+import { assertReflow, registerAccount, submitReport } from './acceptance-fixtures.mjs';
 
 test('map controls remain reachable after narrow resize with doubled text', async ({ page }) => {
   await page.route('https://api-maps.yandex.ru/**', route => route.abort());
@@ -58,4 +58,51 @@ test('expanded map addresses wrap at narrow widths with doubled text', async ({ 
     }));
     expect(address.content).toBeLessThanOrEqual(address.inner + 1);
   }
+});
+
+test('the same map opens fullscreen and stays open behind its selected card', async ({ page, browser, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.route('https://api-maps.yandex.ru/**', route => route.abort());
+  await signInDispatcher(page.request);
+  const houses = await page.request.get('/api/v1/public/addresses?q=Солнечная').then(response => response.json());
+  const house = houses[0];
+  const resident = await browser.newContext({ baseURL });
+  try {
+    const account = await registerAccount(resident.request, { building_id: house.id, services: ['HEATING'] });
+    await submitReport(resident.request, account, 'Батареи холодные. Проверка полноэкранной карты.');
+  } finally { await resident.close(); }
+
+  await page.goto('/dispatch');
+  await page.getByRole('button', { name: 'Сигналы', exact: true }).click();
+  await page.getByRole('button', { name: 'Карта', exact: true }).click();
+  const map = page.getByRole('region', { name: 'Тепловая карта обращений' });
+  const canvas = await map.locator('canvas').elementHandle();
+  const inlineHeight = (await map.locator('.map-frame').boundingBox()).height;
+  const expand = map.getByRole('button', { name: 'Развернуть карту на весь экран' });
+  await expand.click();
+  const fullscreen = page.getByRole('dialog', { name: 'Тепловая карта обращений' });
+  await expect(fullscreen).toBeVisible();
+  expect(await fullscreen.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 740 });
+  expect(await canvas.evaluate(node => node.closest('dialog')?.matches(':modal'))).toBe(true);
+  expect((await fullscreen.locator('.map-frame').boundingBox()).height).toBeGreaterThan(inlineHeight);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+  await assertReflow(page);
+  await fullscreen.getByRole('button', { name: 'Весь город', exact: true }).click();
+  await fullscreen.locator('summary').click();
+  await fullscreen.getByRole('button', { name: house.label, exact: true }).click();
+
+  const card = page.getByRole('dialog', { name: 'Карточка', exact: true });
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await expect(fullscreen).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(fullscreen).toBeHidden();
+  await expect(expand).toBeFocused();
+  await expect.poll(() => canvas.evaluate(node => node.isConnected && !node.closest('dialog'))).toBe(true);
+
+  await expand.click();
+  await fullscreen.getByRole('button', { name: 'Закрыть полноэкранную карту' }).click();
+  await expect(expand).toBeFocused();
 });

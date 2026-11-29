@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from catalog.models import Building
 from catalog.selectors import address_data
@@ -82,6 +83,8 @@ def register(data):
                 email=data["email"],
                 building=building,
                 services=services,
+                consent_version=data["consent_version"],
+                consented_at=timezone.now(),
             )
     except IntegrityError as error:
         account_conflict(error)

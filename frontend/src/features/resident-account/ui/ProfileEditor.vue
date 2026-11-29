@@ -42,6 +42,9 @@ async function submit() {
     <h2>Адрес и услуги</h2>
     <form class="stack" @submit.prevent="submit">
       <AccountDetails v-model="draft" :disabled="busy" />
+      <p class="field-hint">
+        <a href="/privacy" target="_blank" rel="noopener">Политика обработки персональных данных</a>
+      </p>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <div class="actions">
         <button type="submit" class="button primary" :disabled="busy || !draft.address">

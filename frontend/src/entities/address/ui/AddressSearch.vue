@@ -4,7 +4,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { Address, AddressSuggestion } from '@/shared/api'
 import { useAddressSuggestions } from '../model/useAddressSuggestions'
 
-defineProps<{ disabled?: boolean; label?: string }>()
+const props = defineProps<{ disabled?: boolean; label?: string; catalogOnly?: boolean }>()
 const selected = defineModel<Address | null>({ required: true })
 const id = useId()
 const text = ref(selected.value?.label || '')
@@ -25,7 +25,7 @@ function search(value: string) {
   enteringQuery = selected.value !== null
   selected.value = null
   active.value = -1
-  searchSuggestions(value)
+  searchSuggestions(value, props.catalogOnly)
 }
 function clearAddress() {
   search('')
@@ -126,7 +126,9 @@ function keydown(event: KeyboardEvent) {
       <span v-else-if="state === 'error'">
         {{ matches.length ? 'Дополнительный поиск недоступен. Можно выбрать адрес из подсказок.' : error }}
       </span>
-      <span v-else-if="state === 'ready' && !matches.length">Дом не найден.</span>
+      <template v-else-if="state === 'ready' && !matches.length">
+        <slot name="not-found"><span>Дом не найден.</span></slot>
+      </template>
       <span v-else-if="showList">Подсказок {{ matches.length }}</span>
     </div>
   </div>

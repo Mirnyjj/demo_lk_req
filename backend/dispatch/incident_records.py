@@ -3,6 +3,7 @@ from rest_framework import serializers
 from config.api import user_info
 from repairs.api import RepairRecord
 from repairs.models import RepairWork
+from repairs.selectors import REPAIR_BUILDING_RELATIONS
 
 from .models import Incident
 from .representation import (
@@ -117,7 +118,7 @@ class IncidentDetailRecord(IncidentRecord):
                 status__in=["ACTIVE", "SCHEDULED"],
             )
             .distinct()
-            .prefetch_related("buildings__district")
+            .prefetch_related(*REPAIR_BUILDING_RELATIONS)
             .order_by("status", "planned_start", "pk")
         )
         return RepairRecord(works, many=True).data

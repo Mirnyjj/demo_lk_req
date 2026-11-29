@@ -2,6 +2,8 @@ from django.db.models import Q
 
 from .models import RepairWork
 
+REPAIR_BUILDING_RELATIONS = ("buildings__district", "buildings__services")
+
 
 def current_works(building_id, service, now):
     if not service:

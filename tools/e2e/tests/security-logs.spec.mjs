@@ -15,7 +15,7 @@ test('upstream failure keeps opaque status tokens out of nginx logs', async ({ r
   const directory = mkdtempSync(join(tmpdir(), 'heat-nginx-'));
   const name = 'heat-nginx-audit-' + randomUUID();
   const config = readFileSync(new URL('../../../infra/nginx.conf', import.meta.url), 'utf8')
-    .replaceAll('proxy_pass http://web:8000;', 'proxy_pass http://127.0.0.1:9;');
+    .replace('server web:8000 resolve;', 'server 127.0.0.1:9;');
   const path = join(directory, 'default.conf');
   writeFileSync(path, config);
   let created = false;

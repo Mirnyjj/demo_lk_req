@@ -99,6 +99,9 @@ const {
             </div>
           </div>
           <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+          <p class="field-hint">
+            <a href="/privacy" target="_blank" rel="noopener">Политика обработки персональных данных</a>
+          </p>
           <div class="actions">
             <button
               v-if="!confirmation && !expired"

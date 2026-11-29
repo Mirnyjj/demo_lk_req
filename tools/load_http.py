@@ -46,6 +46,7 @@ def user_requests(
             "email": f"{username}@example.test",
             "building_id": building["id"],
             "services": ["HEATING"],
+            "consent_version": "demo-2026-11-28",
         },
         {"X-CSRFToken": session["csrf_token"]},
     )

@@ -50,8 +50,40 @@ test('address Escape closes suggestions before the repair dialog and restores fo
   await expect(page.getByRole('button', { name: 'Новый ремонт', exact: true })).toBeFocused();
 });
 
+test('a scrollable repair drawer locks the background until it closes', async ({ page }) => {
+  await page.setViewportSize({ width: 1120, height: 340 });
+  await signInDispatcher(page.request);
+  await page.goto('/dispatch');
+  await page.getByRole('button', { name: 'Ремонты', exact: true }).click();
+  await page.getByRole('button', { name: 'Новый ремонт', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const description = dialog.getByLabel('Публичное описание');
+  await expect(description).not.toBeInViewport();
+  const position = await page.evaluate(() => window.scrollY);
+  const direction = position > 0 ? -1 : 1;
+  await page.mouse.move(35, 305);
+  await page.mouse.wheel(0, direction * 600);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
+
+  await page.mouse.move(850, 290);
+  await page.mouse.wheel(0, 650);
+  await expect(description).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Новый ремонт', exact: true })).toBeFocused();
+  await page.mouse.move(35, 305);
+  await page.mouse.wheel(0, direction * 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(position);
+});
+
 test('Enter without an active address does not submit a valid repair form', async ({ page }) => {
   const { dialog, input } = await repairForm(page);
+  await dialog.getByRole('combobox', { name: 'Услуга', exact: true }).click();
+  await dialog.getByRole('option', { name: 'Отопление', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Создать черновик' })).toBeEnabled();
   await input.fill('Солнечная');
   await page.getByRole('option').first().waitFor();
   await dialog.locator('form').evaluate(form => {
