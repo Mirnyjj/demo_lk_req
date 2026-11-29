@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: full-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   full-checks:
@@ -100,6 +100,28 @@ jobs:
         working-directory: tools/e2e
         run: npm test
 
+      - name: Package tested release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/heat-release"
+          mkdir -p "$directory"
+          printf '%s\n' "$GITHUB_SHA" > "$directory/REVISION"
+          docker image save "heat-dispatcher-backend:$IMAGE_TAG" "heat-dispatcher-frontend:$IMAGE_TAG" \
+            | gzip -1 > "$directory/images.tar.gz"
+          tar -cf "$RUNNER_TEMP/heat-deployment.tar" -C "$directory" REVISION images.tar.gz \
+            -C "$GITHUB_WORKSPACE" compose.yaml compose.server.yaml infra/nginx.conf infra/render-server-nginx.py
+
+      - name: Upload tested release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/heat-deployment.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
       - name: Collect Docker logs on failure
         if: failure()
         run: |
@@ -122,3 +144,58 @@ jobs:
       - name: Stop application stack
         if: always()
         run: docker compose --profile app down --remove-orphans -v
+
+  deploy:
+    name: Deploy main to na-glazok.ru
+    needs: full-checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://na-glazok.ru
+    steps:
+      - name: Verify this is still the current main revision
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
+            printf '%s\n' 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::A newer commit is on main. This release was skipped.'
+          fi
+
+      - name: Download tested release
+        if: steps.revision.outputs.deploy == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: release
+
+      - name: Roll out the tested images
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.PRODUCTION_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_SSH_KEY:?Missing deployment SSH key}"
+          : "${DEPLOY_KNOWN_HOSTS:?Missing pinned SSH host key}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=12 -o ServerAliveInterval=30 heat-deploy@na-glazok.ru \
+            "release $GITHUB_SHA" < release/heat-deployment.tar
+
+      - name: Check deployment over public HTTPS
+        if: steps.revision.outputs.deploy == 'true'
+        run: |
+          curl --fail --silent --show-error --max-time 15 https://na-glazok.ru/api/v1/health/ready
+          curl --fail --silent --show-error --max-time 15 https://na-glazok.ru/dispatch -o /dev/null
