@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { getResidentReports, type ResidentReport, type Page, errorMessage } from '@/shared/api'
+import { getResidentReports, type ResidentReport, type Page } from '@/shared/api'
+import { useResidentAccount } from '@/entities/session'
 
 import { cityTime } from '@/shared/lib'
 import { serviceLabel } from '@/entities/service'
 import { stateLabel, stateStyle } from '@/entities/dispatch-record'
 
 const page = ref(1)
+const account = useResidentAccount()
 const revision = ref(0)
 const listing = ref<Page<ResidentReport>>()
 const loading = ref(false)
@@ -21,7 +23,7 @@ watch(
     try {
       listing.value = await getResidentReports(page.value, controller.signal)
     } catch (cause) {
-      if (!controller.signal.aborted) error.value = errorMessage(cause)
+      if (!controller.signal.aborted) error.value = account.handleError(cause)
     } finally {
       if (!controller.signal.aborted) loading.value = false
     }

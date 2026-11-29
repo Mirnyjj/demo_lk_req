@@ -66,3 +66,20 @@ test('a real pong keeps the channel alive and reconnect catches a peer update mi
     await app.close();
   }
 });
+
+test('malformed and binary WebSocket frames close safely and the UI reconnects', async ({ browser, baseURL }) => {
+  const app = await liveActors(browser, baseURL);
+  try {
+    for (const [kind, code] of [['text', 1007], ['binary', 1003]]) {
+      await expect(app.page.locator('.connection.online')).toBeVisible({ timeout: 5000 });
+      await app.page.evaluate(kind => {
+        window.__auditSocketClose = null;
+        const socket = window.__liveSockets.findLast(candidate => candidate.readyState === WebSocket.OPEN);
+        socket.addEventListener('close', event => window.__auditSocketClose = event.code);
+        socket.send(kind === 'text' ? '{' : new Uint8Array([1, 2, 3]));
+      }, kind);
+      await expect.poll(() => app.page.evaluate(() => window.__auditSocketClose)).toBe(code);
+      await expect.poll(() => app.page.evaluate(() => window.__liveSockets.filter(socket => socket.readyState === WebSocket.OPEN).length), { timeout: 5000 }).toBe(1);
+    }
+  } finally { await app.close(); }
+});

@@ -3,6 +3,7 @@ from rest_framework import serializers
 from config.api import user_info
 from repairs.api import RepairRecord
 from repairs.models import RepairWork
+from repairs.selectors import REPAIR_BUILDING_RELATIONS
 
 from .models import Incident
 from .representation import (
@@ -14,14 +15,26 @@ from .representation import (
 
 
 def houses(incident, active):
-    relation = incident.memberships.all()
-    if active:
-        relation = relation.filter(
-            ended_at__isnull=True, original_building_id__in=incident.active_building_ids
-        )
-    relation = relation.select_related("original_building__district")
+    prefetched = getattr(incident, "_prefetched_objects_cache", {}).get("memberships")
+    if prefetched is None:
+        relation = incident.memberships.select_related("original_building__district")
+        if active:
+            relation = relation.filter(
+                ended_at__isnull=True,
+                original_building_id__in=incident.active_building_ids,
+            )
+        entries = relation.order_by("linked_at", "pk")
+    else:
+        entries = sorted(prefetched, key=lambda item: (item.linked_at, item.pk))
+        if active:
+            active_ids = set(incident.active_building_ids)
+            entries = [
+                item
+                for item in entries
+                if item.ended_at is None and item.original_building_id in active_ids
+            ]
     selected = {}
-    for entry in relation.order_by("linked_at", "pk"):
+    for entry in entries:
         building = entry.original_building
         selected[building.pk] = {
             "id": building.pk,
@@ -105,7 +118,7 @@ class IncidentDetailRecord(IncidentRecord):
                 status__in=["ACTIVE", "SCHEDULED"],
             )
             .distinct()
-            .prefetch_related("buildings__district")
+            .prefetch_related(*REPAIR_BUILDING_RELATIONS)
             .order_by("status", "planned_start", "pk")
         )
         return RepairRecord(works, many=True).data

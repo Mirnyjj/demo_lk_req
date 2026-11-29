@@ -5,6 +5,10 @@
   gap: 1rem;
   margin-bottom: 1.35rem;
 }
+.workspace-header > div {
+  min-width: 0;
+  max-width: 100%;
+}
 .workspace-header h1 {
   font-size: clamp(2rem, 5vw, 3rem);
 }
@@ -17,7 +21,8 @@
   gap: 0.4rem;
   font-size: 0.85rem;
   color: var(--muted);
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .connection::before {
   content: '';
@@ -25,6 +30,7 @@
   height: 8px;
   border-radius: 50%;
   background: #c57338;
+  flex: none;
 }
 .connection.online::before {
   background: #247d60;

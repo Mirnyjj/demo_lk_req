@@ -1,7 +1,19 @@
 export { ApiError, request, csrfToken, errorMessage } from './http'
-export { findAddresses, resolveAddress, getBuildingStatus, getReportStatus } from './public'
+export {
+  findAddresses,
+  findLocalAddresses,
+  resolveAddress,
+  getBuildingStatus,
+  getReportStatus,
+} from './public'
 export type { Service, Address, AddressSuggestion, BuildingStatus, ReportStatus, ReportInput } from './public'
-export { accountWrite, getProfile, saveProfile, getResidentReports } from './account'
+export {
+  accountWrite,
+  getResidentSession,
+  saveProfile,
+  getResidentReports,
+  registrationConsentVersion,
+} from './account'
 export type { ResidentProfile, ProfileInput, Registration, ResidentReport } from './account'
 export {
   getStaff,
@@ -30,6 +42,7 @@ export type {
   Incident,
   Report,
   RepairState,
+  RepairBuilding,
   RepairInput,
   Repair,
   Queue,

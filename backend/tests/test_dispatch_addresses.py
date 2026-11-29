@@ -9,6 +9,21 @@ URL = "/api/v1/dispatch/buildings"
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "query",
+    [
+        "г. Теплогород, ул. Центральная, д. 1",
+        "город Теплогород, улица Центральная, дом 1",
+    ],
+)
+def test_catalog_finds_house_by_formatted_address(client, demo, query):
+    response = client.get("/api/v1/public/addresses", {"q": query})
+
+    assert response.status_code == 200
+    assert [match["id"] for match in response.json()] == [demo[0].pk]
+
+
+@pytest.mark.django_db
 def test_dispatcher_creates_building_and_adds_services_without_duplicate_audits(demo):
     district = demo[0].district
     body = {

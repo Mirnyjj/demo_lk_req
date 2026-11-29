@@ -8,6 +8,7 @@ export function useMapViewport(element: Ref<HTMLElement | undefined>, city: () =
   const viewport = shallowRef<MapViewport>()
   const bounds = ref<Bbox>()
   const provider = ref<'loading' | 'local' | 'yandex'>('loading')
+  const yandexUnavailable = ref(false)
   let generation = 0
 
   function updateBounds(extent: Bbox) {
@@ -29,6 +30,7 @@ export function useMapViewport(element: Ref<HTMLElement | undefined>, city: () =
   async function showYandex() {
     const version = ++generation
     provider.value = 'loading'
+    yandexUnavailable.value = false
     try {
       const api = await loadYandexMaps()
       if (!element.value || version !== generation) return
@@ -39,7 +41,10 @@ export function useMapViewport(element: Ref<HTMLElement | undefined>, city: () =
       viewport.value = createYandexViewport(api, element.value, extent, updateBounds)
       provider.value = 'yandex'
     } catch {
-      if (version === generation) showLocal()
+      if (version === generation) {
+        showLocal()
+        yandexUnavailable.value = true
+      }
     }
   }
 
@@ -53,5 +58,5 @@ export function useMapViewport(element: Ref<HTMLElement | undefined>, city: () =
     window.removeEventListener('offline', showLocal)
     viewport.value?.destroy()
   })
-  return { viewport, bounds, provider, showLocal, showYandex }
+  return { viewport, bounds, provider, yandexUnavailable, showLocal, showYandex }
 }

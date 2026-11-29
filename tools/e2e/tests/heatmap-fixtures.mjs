@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { expect, request as playwrightRequest } from '@playwright/test';
+import { consentVersion } from './acceptance-fixtures.mjs';
 
 const envFile = new URL('../../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -42,6 +43,7 @@ export async function submitPowerReport(baseURL, buildingId, mapPath) {
       data: {
         username, password: 'HeatDemo!29Pass', full_name: 'Тестовый Житель',
         email: username + '@example.test', building_id: buildingId, services: ['POWER'],
+        consent_version: consentVersion,
       },
     });
     expect(enrolled.status()).toBe(201);

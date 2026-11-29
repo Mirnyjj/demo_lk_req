@@ -1,5 +1,7 @@
 from .models import Building, BuildingService, normalize_address
 
+ADDRESS_MARKERS = frozenset({"г", "город", "ул", "улица", "д", "дом", "корп", "корпус"})
+
 
 def address_data(building):
     return {
@@ -16,7 +18,9 @@ def address_data(building):
 
 
 def search_addresses(query):
-    words = normalize_address(query).split()
+    words = [
+        word for word in normalize_address(query).split() if word not in ADDRESS_MARKERS
+    ]
     if len(query.strip()) < 2 or not words:
         return []
     buildings = Building.objects.select_related("district").prefetch_related("services")

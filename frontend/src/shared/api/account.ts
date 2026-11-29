@@ -13,7 +13,8 @@ export type ResidentProfile = {
   available_services: Service[]
 }
 export type ProfileInput = { full_name: string; email: string; building_id: number; services: Service[] }
-export type Registration = ProfileInput & { username: string; password: string }
+export type Registration = ProfileInput & { username: string; password: string; consent_version: string }
+export const registrationConsentVersion = 'demo-2026-11-28'
 export type ResidentReport = {
   id: string
   address: string
@@ -27,7 +28,8 @@ export type ResidentReport = {
 export async function accountWrite<T>(path: string, body: object, method: 'POST' | 'PATCH' = 'POST') {
   return request<T>('/resident/' + path, { method, body, csrf: await csrfToken() })
 }
-export const getProfile = () => request<ResidentProfile>('/resident/profile')
+export const getResidentSession = async () =>
+  (await request<ResidentProfile | undefined>('/resident/session')) ?? null
 export const saveProfile = (body: ProfileInput) => accountWrite<ResidentProfile>('profile', body, 'PATCH')
 export const getResidentReports = (page: number, signal: AbortSignal) =>
   request<Page<ResidentReport>>('/resident/reports?' + new URLSearchParams({ page: String(page) }), {

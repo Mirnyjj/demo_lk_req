@@ -27,7 +27,12 @@ from .tokens import (
 
 @transaction.atomic
 def submit_report(session_id, key, body, address, *, owner_id=None):
-    session = ReporterSession.objects.select_for_update().filter(pk=session_id).first()
+    # Serialize submissions without blocking foreign-key checks in processing.
+    session = (
+        ReporterSession.objects.select_for_update(no_key=True)
+        .filter(pk=session_id)
+        .first()
+    )
     if session is None:
         raise ApiFailure("SESSION_REQUIRED", message="Обновите сессию жителя.")
     now = timezone.now()

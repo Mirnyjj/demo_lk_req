@@ -13,6 +13,9 @@ POWER = re.compile(
     r"(?:нет|пропал\w*|отключ\w*)\s+свет\w*)\b"
 )
 COLD_WATER = re.compile(r"\b(?:хвс|холодн\w*\s+(?:вод\w*|водоснабжени\w*))\b")
+BOTH_WATER = re.compile(
+    r"\b(?:горяч\w*\s+и\s+холодн\w*|холодн\w*\s+и\s+горяч\w*)\s+вод\w*\b"
+)
 WASTEWATER = re.compile(r"\b(?:канализац\w*|водоотведени\w*|сточн\w*\s+вод\w*)\b")
 NORMAL_HEATING = re.compile(
     r"\b(?:батаре[яеию]\w*|радиатор\w*)\s+(?:уже\s+)?"
@@ -27,6 +30,8 @@ NORMAL_WATER = re.compile(
 
 def classify(description):
     normalized = " ".join(re.findall(r"\w+", description.casefold().replace("ё", "е")))
+    if BOTH_WATER.search(normalized):
+        return None
     detected = [
         service
         for service, pattern, text in (

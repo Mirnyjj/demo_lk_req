@@ -4,7 +4,7 @@ const repair = {
   id: '00000000-0000-0000-0000-000000000009', version: 1,
   service: 'HEATING', type: 'PLANNED', status: 'ACTIVE',
   description: 'Замена участка теплотрассы на Солнечной улице',
-  source: 'Диспетчер', building_ids: [1], buildings: [{ id: 1, label: 'Теплогород, ул. Солнечная, 10' }],
+  source: 'Диспетчер', building_ids: [1], buildings: [{ id: 1, label: 'Теплогород, ул. Солнечная, 10', services: ['HEATING'] }],
   planned_start: null, eta: null, actual_completed_at: null,
   updated_at: '2026-11-19T06:00:00Z', processed_version: 1,
   processing_failed_version: null, processing_attempts: 0,

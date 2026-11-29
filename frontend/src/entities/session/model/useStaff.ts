@@ -13,19 +13,14 @@ export const useStaff = defineStore('staff', () => {
   async function check() {
     staff.value = null
     await run(async () => {
-      try {
-        staff.value = await getStaff()
-      } catch (cause) {
-        if (cause instanceof ApiError && [401, 403].includes(cause.status)) staff.value = null
-        else throw cause
-      }
+      staff.value = await getStaff()
     })
   }
 
   async function signIn(username: string, password: string) {
     await run(async () => {
       staff.value = await login(username, password)
-      useResidentAccount().profile = null
+      useResidentAccount().setProfile(null)
       authRequired.value = false
     })
   }
@@ -33,14 +28,18 @@ export const useStaff = defineStore('staff', () => {
   async function signOut() {
     await run(async () => {
       await logout()
-      useResidentAccount().profile = null
+      useResidentAccount().setProfile(null)
       staff.value = null
       authRequired.value = false
     })
   }
 
   function handleError(cause: unknown) {
-    if (cause instanceof ApiError && cause.status === 401) {
+    if (
+      staff.value &&
+      cause instanceof ApiError &&
+      (cause.status === 401 || (cause.status === 403 && cause.payload.code === 'FORBIDDEN'))
+    ) {
       authRequired.value = true
       staff.value = null
     }

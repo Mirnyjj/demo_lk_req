@@ -15,6 +15,7 @@ import {
 import { heatGradient } from '../lib/heatmap'
 import { useMapViewport } from '../model/useMapViewport'
 import { useStaff } from '@/entities/session'
+import MapPresentation from './MapPresentation.vue'
 
 const props = defineProps<{
   view: Queue
@@ -29,7 +30,10 @@ const scale = ref<MapData['scale']>()
 const error = ref('')
 const loading = ref(false)
 const staff = useStaff()
-const { viewport, bounds, provider, showLocal, showYandex } = useMapViewport(container, () => props.bbox)
+const { viewport, bounds, provider, yandexUnavailable, showLocal, showYandex } = useMapViewport(
+  container,
+  () => props.bbox,
+)
 
 function open({ incident_ids, report_ids }: HeatmapFeature['properties']) {
   if (props.view === 'reports' && report_ids.length) emit('select', 'reports', report_ids[0])
@@ -71,8 +75,7 @@ watch(
 </script>
 
 <template>
-  <section class="panel map-panel" aria-label="Тепловая карта обращений">
-    <h2>Тепловая карта обращений</h2>
+  <MapPresentation>
     <div class="map-frame">
       <div ref="container" class="local-map"></div>
       <div class="map-controls">
@@ -91,6 +94,9 @@ watch(
     <button v-else-if="provider === 'local'" type="button" class="table-link map-mode" @click="showYandex">
       Локальная схема · Загрузить Яндекс Карты
     </button>
+    <p v-if="yandexUnavailable" role="status" class="notice warning">
+      Яндекс Карты недоступны. Открыта локальная схема.
+    </p>
     <p v-if="loading && !features.length" role="status" class="muted">Загружаем карту…</p>
     <p v-if="error" role="alert" class="notice error">{{ error }}</p>
     <div v-if="scale && !error" class="map-legend">
@@ -116,5 +122,5 @@ watch(
         </li>
       </ul>
     </details>
-  </section>
+  </MapPresentation>
 </template>

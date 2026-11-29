@@ -1,3 +1,4 @@
+from django.db.models import prefetch_related_objects
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
@@ -14,6 +15,7 @@ from config.api import (
 from dispatch.selectors import DispatchFilters, repair_results
 
 from .models import RepairWork
+from .selectors import REPAIR_BUILDING_RELATIONS
 from .service import reprocess_repair, save_repair
 
 
@@ -37,6 +39,9 @@ class RepairBody(serializers.Serializer):
 class RepairBuilding(serializers.Serializer):
     id = serializers.IntegerField()
     label = serializers.CharField()
+    services = serializers.ListField(
+        child=serializers.ChoiceField(choices=Service.choices)
+    )
 
 
 class RepairRecord(serializers.ModelSerializer):
@@ -68,10 +73,20 @@ class RepairRecord(serializers.ModelSerializer):
     def get_building_ids(self, work) -> list[int]:
         return sorted(house.pk for house in work.buildings.all())
 
+    def to_representation(self, instance):
+        prefetch_related_objects([instance], *REPAIR_BUILDING_RELATIONS)
+        return super().to_representation(instance)
+
     @extend_schema_field(RepairBuilding(many=True))
     def get_buildings(self, work):
         return [
-            {"id": house.pk, "label": house.label}
+            {
+                "id": house.pk,
+                "label": house.label,
+                "services": sorted(
+                    assignment.service for assignment in house.services.all()
+                ),
+            }
             for house in sorted(work.buildings.all(), key=lambda item: item.pk)
         ]
 
@@ -98,9 +113,7 @@ class RepairListView(DispatchView):
 class RepairDetailView(DispatchView):
     @extend_schema(responses=RepairRecord)
     def get(self, request, repair_id):
-        work = get_object_or_404(
-            RepairWork.objects.prefetch_related("buildings__district"), pk=repair_id
-        )
+        work = get_object_or_404(RepairWork, pk=repair_id)
         return Response(RepairRecord(work).data)
 
     @extend_schema(request=RepairBody, responses=RepairRecord)

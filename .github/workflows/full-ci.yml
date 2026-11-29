@@ -1,0 +1,124 @@
+name: Full CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-checks:
+    name: Backend, frontend, Docker and browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8080
+      COMPOSE_PROJECT_NAME: heat-dispatcher-actions-${{ github.run_id }}
+      IMAGE_TAG: ${{ github.sha }}
+      OPENSPEC_TELEMETRY: "0"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tools/e2e/package-lock.json
+
+      - name: Create isolated CI secrets
+        run: python3 tools/bootstrap.py
+
+      - name: Install backend dependencies
+        run: uv sync --project backend --frozen
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --no-audit --no-fund
+
+      - name: Audit backend runtime dependencies
+        working-directory: backend
+        run: uv audit --frozen --no-dev
+
+      - name: Audit frontend runtime dependencies
+        run: npm audit --prefix frontend --omit=dev
+
+      - name: Start PostgreSQL and Redis
+        run: docker compose up -d --wait postgres redis
+
+      - name: Run repository, backend and frontend quality checks
+        run: python3 tools/quality.py check
+
+      - name: Validate API schema
+        working-directory: backend
+        run: uv run --frozen --env-file ../.env python manage.py spectacular --validate --fail-on-warn
+
+      - name: Validate OpenSpec changes
+        run: npx --yes @fission-ai/openspec@2.2.0 validate --all --strict
+
+      - name: Build application images
+        run: docker compose --profile app build web nginx
+
+      - name: Start application stack
+        run: docker compose --profile app up -d --wait --wait-timeout 180 web worker beat nginx
+
+      - name: Seed synthetic demo data
+        run: docker compose --profile app run --rm --no-deps web python manage.py seed_demo
+
+      - name: Run HTTP smoke checks
+        run: python3 tools/smoke.py --base-url "$E2E_BASE_URL"
+
+      - name: Install browser test dependencies
+        working-directory: tools/e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run browser end-to-end scenarios
+        working-directory: tools/e2e
+        run: npm test
+
+      - name: Collect Docker logs on failure
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          docker compose --profile app logs --no-color --tail 300 web worker beat nginx postgres redis > artifacts/docker-compose.log 2>&1 || true
+
+      - name: Upload browser and service artifacts
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-artifacts-${{ github.run_id }}
+          path: |
+            tools/e2e/test-results/
+            tools/e2e/playwright-report/
+            artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop application stack
+        if: always()
+        run: docker compose --profile app down --remove-orphans -v

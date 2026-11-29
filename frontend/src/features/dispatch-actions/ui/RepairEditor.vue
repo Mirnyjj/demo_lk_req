@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import { AppSelect } from '@/shared/ui'
-import { serviceOptions } from '@/entities/service'
+import { serviceLabel } from '@/entities/service'
 import type { Repair } from '@/shared/api'
 import { AddressSearch } from '@/entities/address'
 import { stateLabel, stateStyle } from '@/entities/dispatch-record'
@@ -13,6 +13,9 @@ const {
   draft,
   buildings,
   address,
+  availableServices,
+  addressIssue,
+  canSave,
   editing,
   options,
   version,
@@ -52,10 +55,38 @@ const states = computed(() => options.value.map((value) => ({ value, label: stat
       <p v-if="repair && version !== repair.version" class="notice warning" role="alert">
         Запись изменилась. Отмените редактирование, чтобы открыть её текущую версию.
       </p>
+      <section class="detail-section">
+        <h3>Затронутые дома</h3>
+        <AddressSearch v-model="address" label="Добавить дом" :disabled="busy" catalog-only />
+        <small v-if="addressIssue" class="text-danger" role="status">{{ addressIssue }}</small>
+        <ul v-if="buildings.length" class="address-list">
+          <li v-for="building in buildings" :key="building.id">
+            <span>
+              {{ building.label }}<br /><small>{{ building.services.map(serviceLabel).join(', ') }}</small>
+            </span>
+            <button
+              type="button"
+              class="button quiet"
+              :disabled="busy"
+              :aria-label="'Убрать ' + building.label"
+              @click="buildings = buildings.filter(({ id }) => id !== building.id)"
+            >
+              Убрать
+            </button>
+          </li>
+        </ul>
+      </section>
       <div class="form-grid">
         <label class="field">
           Услуга
-          <AppSelect v-model="draft.service" :options="serviceOptions" :disabled="busy" aria-label="Услуга" />
+          <AppSelect
+            v-model="draft.service"
+            :options="availableServices"
+            :disabled="busy || !availableServices.length"
+            :placeholder="buildings.length ? 'Выберите общую услугу' : 'Сначала добавьте дом'"
+            aria-label="Услуга"
+            required
+          />
         </label>
         <label class="field">
           Тип
@@ -97,33 +128,8 @@ const states = computed(() => options.value.map((value) => ({ value, label: stat
         >Публичное описание
         <textarea v-model="draft.description" rows="3" maxlength="1000" required :disabled="busy" />
       </label>
-      <section class="detail-section">
-        <h3>Затронутые дома</h3>
-        <ul v-if="buildings.length" class="address-list">
-          <li v-for="building in buildings" :key="building.id">
-            {{ building.label }}
-            <button
-              type="button"
-              class="button quiet"
-              :disabled="busy"
-              :aria-label="'Убрать ' + building.label"
-              @click="buildings = buildings.filter(({ id }) => id !== building.id)"
-            >
-              Убрать
-            </button>
-          </li>
-        </ul>
-        <AddressSearch v-model="address" label="Добавить дом" :disabled="busy" />
-        <small v-if="address && !address.services.includes(draft.service)" class="text-danger"
-          >Эта услуга недоступна по адресу.</small
-        >
-      </section>
       <div class="actions">
-        <button
-          class="button primary"
-          type="submit"
-          :disabled="busy || (repair !== null && version !== repair.version)"
-        >
+        <button class="button primary" type="submit" :disabled="!canSave">
           {{ repair ? 'Сохранить изменения' : 'Создать черновик' }}
         </button>
         <button v-if="repair" class="button quiet" type="button" :disabled="busy" @click="cancel">

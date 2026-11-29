@@ -4,6 +4,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.response import Response
 
 from catalog.address_api import SuggestionResponse, find_addresses
+from catalog.address_rate_limit import enforce_address_rate_limit
 from config.api import read
 from config.errors import ApiFailure
 from residents.access import NoStoreView, ResidentView, require_building_service
@@ -38,9 +39,10 @@ class AddressView(PublicView):
             )
         if len(query) > 120:
             raise ApiFailure("QUERY_TOO_LONG", message="Сократите адрес.")
-        items = find_addresses(
-            query, request.query_params.get("include_external") == "1"
-        )
+        external = request.query_params.get("include_external") == "1"
+        if external:
+            enforce_address_rate_limit(request, "search")
+        items = find_addresses(query, external)
         return Response(items)
 
 

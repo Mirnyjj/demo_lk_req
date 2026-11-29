@@ -9,6 +9,7 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     REDIS_URL: redis://redis:6379/0
+    REPORT_TRUSTED_PROXIES: ${REPORT_TRUSTED_PROXIES:-172.30.0.10/32}
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Create .env}
     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
     DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
@@ -99,7 +100,21 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -T, "3", -O, /dev/null, "http://127.0.0.1/api/v1/health/live"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    networks:
+      default:
+        ipv4_address: ${NGINX_PROXY_IP:-172.30.0.10}
 
 volumes:
   postgres_data:
   static_files:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_NETWORK_SUBNET:-172.30.0.0/24}

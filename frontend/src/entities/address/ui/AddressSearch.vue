@@ -4,7 +4,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { Address, AddressSuggestion } from '@/shared/api'
 import { useAddressSuggestions } from '../model/useAddressSuggestions'
 
-defineProps<{ disabled?: boolean; label?: string }>()
+const props = defineProps<{ disabled?: boolean; label?: string; catalogOnly?: boolean }>()
 const selected = defineModel<Address | null>({ required: true })
 const id = useId()
 const text = ref(selected.value?.label || '')
@@ -25,7 +25,7 @@ function search(value: string) {
   enteringQuery = selected.value !== null
   selected.value = null
   active.value = -1
-  searchSuggestions(value)
+  searchSuggestions(value, props.catalogOnly)
 }
 function clearAddress() {
   search('')
@@ -44,6 +44,7 @@ async function choose(address: AddressSuggestion) {
 }
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (showList.value) event.preventDefault()
     open.value = false
     active.value = -1
   } else if (matches.value.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
@@ -59,9 +60,9 @@ function keydown(event: KeyboardEvent) {
           ? last
           : active.value - 1
     document.getElementById(`${id}-option-${active.value}`)?.scrollIntoView?.({ block: 'nearest' })
-  } else if (event.key === 'Enter' && showList.value && active.value >= 0) {
+  } else if (event.key === 'Enter' && showList.value) {
     event.preventDefault()
-    choose(matches.value[active.value])
+    if (active.value >= 0) void choose(matches.value[active.value])
   }
 }
 </script>
@@ -120,9 +121,14 @@ function keydown(event: KeyboardEvent) {
     </ul>
     <div :id="id + '-status'" class="field-hint" role="status">
       <span v-if="state === 'loading'">Ищем адрес…</span>
+      <span v-else-if="state === 'loadingExternal'">Ищем дополнительные адреса…</span>
       <span v-else-if="state === 'resolving'">Уточняем адрес дома…</span>
-      <span v-else-if="state === 'error'">{{ error }}</span>
-      <span v-else-if="state === 'ready' && !matches.length">Дом не найден.</span>
+      <span v-else-if="state === 'error'">
+        {{ matches.length ? 'Дополнительный поиск недоступен. Можно выбрать адрес из подсказок.' : error }}
+      </span>
+      <template v-else-if="state === 'ready' && !matches.length">
+        <slot name="not-found"><span>Дом не найден.</span></slot>
+      </template>
       <span v-else-if="showList">Подсказок {{ matches.length }}</span>
     </div>
   </div>
