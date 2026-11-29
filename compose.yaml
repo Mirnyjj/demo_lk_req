@@ -100,6 +100,11 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -T, "3", -O, /dev/null, "http://127.0.0.1/api/v1/health/live"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
     networks:
       default:
         ipv4_address: ${NGINX_PROXY_IP:-172.30.0.10}

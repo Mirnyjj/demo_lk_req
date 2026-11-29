@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew Heat Dispatcher IP certificate
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/heat-dispatcher/infra/renew-ip-certificate.sh

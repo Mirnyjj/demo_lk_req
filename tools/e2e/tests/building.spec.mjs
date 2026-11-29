@@ -21,6 +21,14 @@ test('the dispatcher adds a serviced address that becomes searchable', async ({ 
   await form.getByLabel('Широта', { exact: true }).fill('53.195');
   await form.getByRole('checkbox', { name: 'Электроэнергия', exact: true }).check();
   await expect(form.getByRole('button', { name: 'Сохранить адрес', exact: true })).toBeEnabled();
+  await page.route('**/api/v1/dispatch/buildings', route =>
+    route.fulfill({ status: 409, json: { code: 'ADDRESS_CONFLICT', message: 'Конфликт адреса' } }),
+  );
+  await form.getByRole('button', { name: 'Сохранить адрес', exact: true }).click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await expect(form.getByLabel('Улица', { exact: true })).toHaveValue(street);
+  await expect(form.getByRole('checkbox', { name: 'Электроэнергия', exact: true })).toBeChecked();
+  await page.unroute('**/api/v1/dispatch/buildings');
   const saved = page.waitForResponse(r => r.url().endsWith('/dispatch/buildings') && r.request().method() === 'POST');
   await form.getByRole('button', { name: 'Сохранить адрес', exact: true }).click();
   const response = await saved;
@@ -28,4 +36,17 @@ test('the dispatcher adds a serviced address that becomes searchable', async ({ 
   expect((await response.json()).services).toContain('POWER');
   const result = await page.request.get('/api/v1/public/addresses?' + new URLSearchParams({ q: street })).then(r => r.json());
   expect(result.some(item => item.label.includes(street) && item.services.includes('POWER'))).toBe(true);
+  for (const name of ['Улица', 'Номер дома', 'Долгота', 'Широта']) {
+    await expect(form.getByLabel(name, { exact: true })).toHaveValue('');
+  }
+  await expect(form.getByRole('combobox', { name: 'Найти адрес для заполнения' })).toHaveValue('');
+  await expect(form.getByRole('checkbox', { name: 'Электроэнергия', exact: true })).not.toBeChecked();
+  await expect(form.getByRole('button', { name: 'Сохранить адрес', exact: true })).toBeDisabled();
+  const catalog = page.locator('details').filter({ has: page.getByText('Справочник адресов и услуг', { exact: true }) });
+  await catalog.getByText('Справочник адресов и услуг', { exact: true }).click();
+  await catalog.getByRole('combobox', { name: 'Найти дом в справочнике' }).fill(street);
+  await catalog.getByRole('option').filter({ hasText: street }).click();
+  const coverage = catalog.getByRole('region', { name: 'Подключённые услуги дома' });
+  await expect(coverage.getByRole('listitem')).toHaveCount(1);
+  await expect(coverage.getByRole('listitem').filter({ hasText: 'Электроэнергия' })).toBeVisible();
 });

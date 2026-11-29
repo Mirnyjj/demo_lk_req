@@ -26,7 +26,7 @@ def validate_repair(work, building_ids, now):
         if eligible != len(building_ids):
             raise ApiFailure(
                 "INVALID_COVERAGE",
-                message="У каждого дома должна быть указана услуга ремонта.",
+                message="Выберите услугу, подключённую ко всем затронутым домам.",
             )
     if work.status != "DRAFT" and not building_ids:
         raise ApiFailure(

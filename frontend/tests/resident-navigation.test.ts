@@ -17,7 +17,7 @@ it('открывает старую ссылку, разрешённую сер�
     status_url: '/report/legacy-token',
   }
   const fetch = vi.fn(async (path: string, request: RequestInit) => {
-    if (path.endsWith('/resident/profile')) return Response.json({}, { status: 401 })
+    if (path.endsWith('/resident/session')) return new Response(null, { status: 204 })
     if (path.endsWith('/public/reports/legacy-token/status') && request.credentials === 'same-origin')
       return Response.json(status)
     return Response.json({}, { status: 404 })
@@ -30,7 +30,9 @@ it('открывает старую ссылку, разрешённую сер�
 
 it('предлагает вход с возвратом к ссылке, если гость не может прочитать статус', async () => {
   vi.stubGlobal('fetch', async (path: string) =>
-    Response.json({}, { status: path.endsWith('/resident/profile') ? 401 : 404 }),
+    path.endsWith('/resident/session')
+      ? new Response(null, { status: 204 })
+      : Response.json({}, { status: 404 }),
   )
   const router = await visit('/report/private-token')
   const loginPath = '/login?next=/report/private-token'
@@ -43,7 +45,7 @@ it('предлагает вход с возвратом к ссылке, есл�
 
 it('не предлагает замену услугой дома, которой нет в профиле жителя', async () => {
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path.endsWith('/resident/profile')) return Response.json(profile)
+    if (path.endsWith('/resident/session')) return Response.json(profile)
     if (path.endsWith('/public/session')) return Response.json({ csrf_token: 'csrf' })
     if (path.endsWith('/public/reports')) {
       return Response.json(
@@ -73,7 +75,7 @@ it('объясняет в кабинете, что у адреса без усл
     available_services: [],
   }
   vi.stubGlobal('fetch', async (path: string) =>
-    path.endsWith('/resident/profile')
+    path.endsWith('/resident/session')
       ? Response.json(unserved)
       : Response.json({ count: 0, previous: null, next: null, results: [] }),
   )

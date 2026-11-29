@@ -5,7 +5,7 @@ import { services } from '@/entities/service'
 import type { Address, Service } from '@/shared/api'
 
 export type AccountDraft = { full_name: string; email: string; address: Address | null; services: Service[] }
-defineProps<{ disabled?: boolean }>()
+defineProps<{ disabled?: boolean; catalogOnly?: boolean }>()
 const draft = defineModel<AccountDraft>({ required: true })
 const id = useId()
 watch(
@@ -43,7 +43,17 @@ watch(
       :disabled="disabled"
     />
   </label>
-  <AddressSearch v-model="draft.address" :disabled="disabled" />
+  <AddressSearch v-model="draft.address" :disabled="disabled" :catalog-only="catalogOnly">
+    <template v-if="catalogOnly" #not-found>
+      <p class="notice warning">
+        Дом не найден в справочнике портала. Проверьте адрес или уточните обслуживающую организацию в своей УК
+        или ТСЖ. По вопросам отопления и горячей воды поможет
+        <a href="https://tss.tplusgroup.ru/" target="_blank" rel="noopener noreferrer"
+          >Тепловая справочная служба</a
+        >, <a href="tel:+78007001846">8 800 700-18-46</a>.
+      </p>
+    </template>
+  </AddressSearch>
   <fieldset class="service-choices" :disabled="disabled">
     <legend>Подключённые услуги</legend>
     <p class="field-hint">Выберите услуги для личного кабинета. Доступность по адресу задаёт диспетчер.</p>

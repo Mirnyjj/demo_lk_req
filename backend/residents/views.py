@@ -66,6 +66,15 @@ class LogoutView(ResidentView):
         return Response(status=204)
 
 
+class SessionView(NoStoreView):
+    @extend_schema(responses={200: ProfileResponse, 204: OpenApiResponse()})
+    def get(self, request):
+        profile = getattr(request.user, "resident_profile", None)
+        if profile is None:
+            return Response(status=204)
+        return Response(profile_data(profile))
+
+
 @method_decorator(csrf_protect, name="dispatch")
 class ProfileView(ResidentView):
     @extend_schema(responses=ProfileResponse)

@@ -15,6 +15,7 @@ import {
 import { heatGradient } from '../lib/heatmap'
 import { useMapViewport } from '../model/useMapViewport'
 import { useStaff } from '@/entities/session'
+import MapPresentation from './MapPresentation.vue'
 
 const props = defineProps<{
   view: Queue
@@ -74,8 +75,7 @@ watch(
 </script>
 
 <template>
-  <section class="panel map-panel" aria-label="Тепловая карта обращений">
-    <h2>Тепловая карта обращений</h2>
+  <MapPresentation>
     <div class="map-frame">
       <div ref="container" class="local-map"></div>
       <div class="map-controls">
@@ -122,5 +122,5 @@ watch(
         </li>
       </ul>
     </details>
-  </section>
+  </MapPresentation>
 </template>

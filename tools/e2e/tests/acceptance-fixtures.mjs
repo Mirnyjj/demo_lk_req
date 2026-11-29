@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
+export const consentVersion = 'demo-2026-11-28';
+
 export async function csrfHeaders(request) {
   const response = await request.get('/api/v1/public/session');
   expect(response.ok()).toBeTruthy();
@@ -13,7 +15,7 @@ export async function registerAccount(request, values = {}) {
   const username = 'acceptance_' + randomUUID().slice(0, 10);
   const password = 'HeatUi!29Safe' + randomUUID().slice(0, 8);
   const body = { username, password, full_name: 'Проверочный Житель', email: username + '@example.test',
-    building_id: addresses[0].id, services: ['POWER'], ...values };
+    building_id: addresses[0].id, services: ['POWER'], consent_version: consentVersion, ...values };
   const response = await request.post('/api/v1/resident/register', {
     headers: await csrfHeaders(request), data: body,
   });

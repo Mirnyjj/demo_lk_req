@@ -42,7 +42,7 @@ export function useAddressSuggestions() {
         : 'Поиск временно недоступен. Измените запрос и попробуйте снова.'
   }
 
-  function search(value: string) {
+  function search(value: string, catalogOnly = false) {
     reset()
     const query = value.trim()
     if (query.length < 2) return
@@ -50,15 +50,18 @@ export function useAddressSuggestions() {
     timer = setTimeout(async () => {
       const pending = new AbortController()
       controller = pending
-      const local = await findLocalAddresses(query, pending.signal).catch(() => [])
-      if (pending.signal.aborted) return
-      matches.value = local
-      if (local.length >= suggestionLimit) {
-        state.value = 'ready'
-        return
-      }
-      state.value = 'loadingExternal'
       try {
+        const local = await findLocalAddresses(query, pending.signal).catch((cause: unknown) => {
+          if (catalogOnly) throw cause
+          return []
+        })
+        if (pending.signal.aborted) return
+        matches.value = local
+        if (catalogOnly || local.length >= suggestionLimit) {
+          state.value = 'ready'
+          return
+        }
+        state.value = 'loadingExternal'
         const results = await findAddresses(query, pending.signal)
         if (pending.signal.aborted) return
         matches.value = mergeSuggestions(local, results)

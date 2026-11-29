@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
   accountWrite,
-  getProfile,
+  getResidentSession,
   type Registration,
   type ResidentProfile,
   ApiError,
@@ -32,10 +32,10 @@ export const useResidentAccount = defineStore('resident-account', () => {
   async function check() {
     const version = ++generation
     try {
-      const next = await getProfile()
+      const next = await getResidentSession()
       if (version !== generation) return !!profile.value
       setProfile(next)
-      return true
+      return next !== null
     } catch (cause) {
       if (version !== generation) return !!profile.value
       setProfile(null)

@@ -24,6 +24,7 @@ def registration(house, username):
         "password": "secret-sample-91",
         "building_id": house.pk,
         "services": ["HEATING"],
+        "consent_version": "demo-2026-11-28",
     }
 
 

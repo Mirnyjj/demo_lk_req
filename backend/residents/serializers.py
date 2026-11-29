@@ -10,6 +10,8 @@ from reports.models import Report
 
 from .service import username_key
 
+REGISTRATION_CONSENT_VERSION = "demo-2026-11-28"
+
 
 def service_list(**kwargs):
     return serializers.ListField(
@@ -35,6 +37,14 @@ class ProfileUpdate(serializers.Serializer):
 
 
 class Registration(ProfileUpdate):
+    consent_version = serializers.ChoiceField(
+        choices=[REGISTRATION_CONSENT_VERSION],
+        error_messages={
+            "required": "Подтвердите согласие на обработку персональных данных.",
+            "invalid_choice": "Обновите страницу и подтвердите актуальное согласие.",
+        },
+        write_only=True,
+    )
     username = serializers.CharField(
         max_length=150, validators=[UnicodeUsernameValidator()]
     )

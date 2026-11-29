@@ -23,17 +23,19 @@ def staff_role(user):
 def require_staff(user):
     if not user.is_authenticated:
         raise ApiFailure("AUTH_REQUIRED", 401, "Войдите в панель диспетчера.")
-    if not staff_role(user):
+    role = staff_role(user)
+    if role is None:
         raise ApiFailure("FORBIDDEN", 403, "Доступ запрещён.")
+    return role
 
 
-def user_info(user, role=False):
+def user_info(user, role=None):
     result = {
         "id": user.pk,
         "username": user.username,
         "name": user.get_full_name() or user.username,
     }
-    result.update({"role": staff_role(user)} if role else {"email": user.email})
+    result.update({"role": role} if role is not None else {"email": user.email})
     return result
 
 

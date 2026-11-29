@@ -30,7 +30,7 @@ it.each([
   async ({ status, code }) => {
     let historyAllowed = true
     vi.stubGlobal('fetch', async (path: string) => {
-      if (path.endsWith('/resident/profile')) return Response.json(profile)
+      if (path.endsWith('/resident/session')) return Response.json(profile)
       if (path.includes('/resident/reports?'))
         return historyAllowed ? Response.json(history) : Response.json({ code }, { status })
       return Response.json({}, { status: 404 })
@@ -47,7 +47,7 @@ it.each([
 
 it('покидает личный кабинет при выходе из уже истёкшей сессии', async () => {
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path.endsWith('/resident/profile')) return Response.json(profile)
+    if (path.endsWith('/resident/session')) return Response.json(profile)
     if (path.endsWith('/public/session')) return Response.json({ csrf_token: 'test-token' })
     if (path.endsWith('/resident/logout')) return Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 })
     if (path.includes('/resident/reports?')) return Response.json(history)
@@ -64,7 +64,7 @@ it('игнорирует позднее сохранение профиля по
   vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
     if (path.endsWith('/resident/profile') && options.method === 'PATCH')
       return new Promise<Response>((resolve) => (completeSave = resolve))
-    if (path.endsWith('/resident/profile')) return Response.json(profile)
+    if (path.endsWith('/resident/session')) return Response.json(profile)
     if (path.endsWith('/public/session')) return Response.json({ csrf_token: 'test-token' })
     if (path.endsWith('/resident/logout')) return new Response(null, { status: 204 })
     if (path.includes('/resident/reports?')) return Response.json(history)

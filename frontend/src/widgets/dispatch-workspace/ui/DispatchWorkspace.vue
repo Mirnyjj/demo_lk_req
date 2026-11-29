@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
-import { BuildingManager, ManualIncident } from '@/features/dispatch-actions'
+import { BuildingCoverage, BuildingManager, ManualIncident } from '@/features/dispatch-actions'
 import DetailsDialog from './DetailsDialog.vue'
 
 import QueueFilters from './QueueFilters.vue'
@@ -43,6 +43,7 @@ const {
 <template>
   <section class="page-container dispatch-workspace">
     <WorkspaceHeader :connected="connected" />
+    <BuildingCoverage />
     <BuildingManager :catalog="catalog" @saved="buildingSaved" />
     <nav class="queue-nav" aria-label="Очереди диспетчера">
       <button
