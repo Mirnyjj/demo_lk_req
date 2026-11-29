@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { consentVersion } from './acceptance-fixtures.mjs';
 
 async function enterReport(page) {
   await registerResident(page);
@@ -13,7 +14,7 @@ async function registerResident(page) {
   const result = await page.request.post('/api/v1/resident/register', {
     headers: { 'X-CSRFToken': session.csrf_token }, data: {
       username, password: 'HeatDemo!29Pass', full_name: 'Тестовый Житель', email: username + '@example.test',
-      building_id: houses[0].id, services: ['HEATING'],
+      building_id: houses[0].id, services: ['HEATING'], consent_version: consentVersion,
     },
   });
   expect(result.status()).toBe(201);
@@ -70,7 +71,12 @@ test('the resident edits their address on mobile with keyboard selection', async
   await page.goto('/account');
   await page.getByRole('button', { name: 'Адрес и услуги', exact: true }).click();
   const address = page.getByRole('combobox', { name: 'Адрес дома' });
+  const suggestions = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/v1/public/addresses' && url.searchParams.get('q') === 'Солнечная';
+  });
   await address.fill('Солнечная');
+  expect((await suggestions).ok()).toBe(true);
   await expect(page.getByRole('option').first()).toBeVisible();
   await address.press('ArrowDown');
   await address.press('Enter');

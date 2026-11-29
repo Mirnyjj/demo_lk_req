@@ -1,10 +1,11 @@
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from rest_framework import serializers
 
 from catalog.choices import Service
 from config.api import AwareDateTimeField
 from config.errors import ApiFailure
 from repairs.models import RepairWork
+from repairs.selectors import REPAIR_BUILDING_RELATIONS
 from reports.models import Report
 
 from .models import OPEN_STATES, Incident, IncidentMembership, IncidentState, Priority
@@ -40,7 +41,16 @@ def _state_filter(values, permitted):
 
 
 def incident_results(filters):
-    query = Incident.objects.select_related("building__district", "assignee")
+    query = Incident.objects.select_related(
+        "building__district", "assignee"
+    ).prefetch_related(
+        Prefetch(
+            "memberships",
+            queryset=IncidentMembership.objects.select_related(
+                "original_building__district"
+            ),
+        )
+    )
     state = filters.get("state")
     if state is None:
         query = query.filter(state__in=OPEN_STATES)
@@ -88,7 +98,7 @@ def report_results(filters):
 
 
 def repair_results(filters):
-    query = RepairWork.objects.prefetch_related("buildings__district")
+    query = RepairWork.objects.prefetch_related(*REPAIR_BUILDING_RELATIONS)
     state = filters.get("state", "ALL")
     if state != "ALL":
         _state_filter(state, RepairWork.Status.values)

@@ -26,6 +26,7 @@
 }
 .auth-switch {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.3rem;
   background: #f4f5f7;
   padding: 0.3rem;
@@ -34,11 +35,13 @@
 }
 .auth-switch button {
   min-height: 44px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 7em;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .auth-switch button[aria-pressed='true'] {
   background: white;
@@ -48,6 +51,7 @@
 }
 .service-choices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
   padding: 0;
   border: 0;
@@ -70,6 +74,10 @@
 }
 .service-choice input {
   flex-shrink: 0;
+}
+.service-choice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .service-choice small {
   display: block;

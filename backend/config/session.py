@@ -6,8 +6,17 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
 
-from .api import ApiView, DispatchView, no_store, read, require_staff, user_info
+from .api import (
+    ApiView,
+    DispatchView,
+    no_store,
+    read,
+    require_staff,
+    staff_role,
+    user_info,
+)
 from .errors import ApiFailure
+from .login_rate_limit import clear_login_attempts, reserve_login_attempt
 
 
 class LoginBody(serializers.Serializer):
@@ -31,15 +40,17 @@ class LoginView(ApiView):
     @extend_schema(request=LoginBody, responses={200: StaffSession})
     def post(self, request):
         credentials = read(LoginBody, request.data)
+        rate_key = reserve_login_attempt(request, credentials["username"])
         user = authenticate(request, **credentials)
         if user is None:
             raise ApiFailure(
                 "BAD_CREDENTIALS", 401, "Неверное имя пользователя или пароль."
             )
-        require_staff(user)
+        clear_login_attempts(rate_key)
+        role = require_staff(user)
         login(request, user)
         get_token(request)
-        return no_store(Response(user_info(user, role=True)))
+        return no_store(Response(user_info(user, role)))
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -50,7 +61,10 @@ class LogoutView(DispatchView):
         return no_store(Response(status=204))
 
 
-class MeView(DispatchView):
-    @extend_schema(responses=StaffSession)
+class MeView(ApiView):
+    @extend_schema(responses={200: StaffSession, 204: OpenApiResponse()})
     def get(self, request):
-        return no_store(Response(user_info(request.user, role=True)))
+        role = staff_role(request.user)
+        if role is None:
+            return no_store(Response(status=204))
+        return no_store(Response(user_info(request.user, role)))

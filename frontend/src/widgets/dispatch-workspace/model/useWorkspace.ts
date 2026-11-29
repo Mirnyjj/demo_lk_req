@@ -16,9 +16,7 @@ export function useWorkspace() {
   }
 
   const versions = new Map<string, number>()
-  const connected = useLive(refresh, versions, () => {
-    catalogStale = true
-  })
+  const connected = useLive(refresh, versions, invalidateCatalog)
   const queue = useQueue(view, revision, versions)
   const selection = ref<Selection | null>(null)
   const creating = ref(false)
@@ -31,9 +29,13 @@ export function useWorkspace() {
   let catalogRequest: AbortController | undefined
   let catalogStale = true
 
-  function buildingSaved() {
+  function invalidateCatalog() {
     catalogRequest?.abort()
     catalogStale = true
+  }
+
+  function buildingSaved() {
+    invalidateCatalog()
     refresh()
   }
 

@@ -7,6 +7,7 @@ from django.urls import reverse
 def assert_covered_house(repair, house):
     assert repair["building_ids"] == [house.pk]
     assert [building["id"] for building in repair["buildings"]] == [house.pk]
+    assert repair["buildings"][0]["services"] == ["HEATING", "HOT_WATER"]
 
 
 @pytest.mark.django_db

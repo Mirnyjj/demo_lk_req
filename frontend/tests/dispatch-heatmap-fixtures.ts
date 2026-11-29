@@ -42,10 +42,10 @@ export function renderMap() {
   })
 }
 
-export function serveMap(handle: (url: URL, request: RequestInit) => Promise<Response>) {
+export function serveMap(handle: (url: URL, request: RequestInit) => Promise<Response>, key = '') {
   vi.stubGlobal('fetch', (path: string, request: RequestInit) => {
     const url = new URL(path, 'http://localhost')
-    if (url.pathname.endsWith('/map-config')) return Promise.resolve(Response.json({ yandex_api_key: '' }))
+    if (url.pathname.endsWith('/map-config')) return Promise.resolve(Response.json({ yandex_api_key: key }))
     if (url.pathname.endsWith('/dispatch/map')) return handle(url, request)
     throw new Error('Unexpected API endpoint: ' + url.pathname)
   })

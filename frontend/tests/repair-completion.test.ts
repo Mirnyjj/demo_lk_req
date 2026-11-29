@@ -13,7 +13,7 @@ const active = {
   description: 'Замена задвижки',
   source: 'Бригада',
   building_ids: [1],
-  buildings: [{ id: 1, label: 'Солнечная, 1' }],
+  buildings: [{ id: 1, label: 'Солнечная, 1', services: ['HEATING'] }],
   planned_start: '2026-11-19T11:30:26+04:00',
   eta: null,
   actual_completed_at: null,

@@ -108,6 +108,7 @@ export type Report = Versioned & {
 }
 
 export type RepairState = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+export type RepairBuilding = Building & { services: Service[] }
 export type RepairInput = {
   service: Service
   type: 'PLANNED' | 'EMERGENCY'
@@ -122,7 +123,7 @@ export type RepairInput = {
 
 export type Repair = RepairInput &
   Versioned & {
-    buildings: Building[]
+    buildings: RepairBuilding[]
     processed_version: number | null
     processing_failed_version: number | null
     processing_attempts: number

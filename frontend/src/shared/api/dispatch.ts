@@ -16,7 +16,8 @@ async function write<T>(path: string, body: object, method: 'POST' | 'PATCH' = '
   return request<T>(path, { method, body, csrf: await csrfToken() })
 }
 
-export const getStaff = (signal?: AbortSignal) => request<Staff>('/session/me', { signal })
+export const getStaff = async (signal?: AbortSignal) =>
+  (await request<Staff | undefined>('/session/me', { signal })) ?? null
 export const login = (username: string, password: string) =>
   write<Staff>('/session/login', { username, password })
 export const logout = () => write<void>('/session/logout', {})

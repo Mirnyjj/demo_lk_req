@@ -9,5 +9,6 @@ import { SiteHeader } from '@/widgets/site-header'
   <footer class="site-footer">
     <span>Тепловая справочная</span>
     <span>Сообщения жителей и информация о работах</span>
+    <RouterLink to="/privacy">Политика обработки персональных данных</RouterLink>
   </footer>
 </template>

@@ -23,6 +23,12 @@ watch(
       activeService.value = account.profile?.services[0] || null
   },
 )
+watch(
+  () => account.authRequired,
+  (required) => {
+    if (required) void router.replace('/login')
+  },
+)
 async function signOut() {
   if (await account.signOut()) await router.replace('/login')
 }
@@ -57,7 +63,14 @@ async function signOut() {
           <ul class="account-services">
             <li v-for="service in account.profile.services" :key="service">{{ serviceLabel(service) }}</li>
           </ul>
-          <p v-if="!account.profile.services.length" class="notice warning">
+          <p
+            v-if="account.profile.address && !account.profile.address.services.length"
+            class="notice warning"
+            role="status"
+          >
+            По этому адресу пока нет обслуживаемых услуг для новых обращений.
+          </p>
+          <p v-else-if="!account.profile.services.length" class="notice warning" role="status">
             Выберите подключённые услуги в настройках профиля.
           </p>
         </section>

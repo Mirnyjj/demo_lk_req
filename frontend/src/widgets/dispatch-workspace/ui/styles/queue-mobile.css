@@ -76,10 +76,6 @@
   .filters {
     padding: 0.65rem;
   }
-  .filters .field {
-    flex-basis: calc(50% - 0.65rem);
-    min-width: 0;
-  }
   .pagination {
     justify-content: space-between;
   }

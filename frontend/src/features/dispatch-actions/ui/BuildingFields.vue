@@ -56,7 +56,7 @@ watch(address, (value) => {
         :disabled="disabled"
     /></label>
     <label class="field" for="building-block"
-      >Корпус<input id="building-block" v-model="draft.block" maxlength="24" :disabled="disabled"
+      >Корпус/Квартира<input id="building-block" v-model="draft.block" maxlength="24" :disabled="disabled"
     /></label>
     <label class="field" for="building-lon"
       >Долгота<input

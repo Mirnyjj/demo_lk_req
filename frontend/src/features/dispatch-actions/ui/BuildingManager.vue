@@ -6,7 +6,7 @@ import BuildingFields, { type BuildingDraft } from './BuildingFields.vue'
 
 const props = defineProps<{ catalog: Catalog | null }>()
 const emit = defineEmits<{ saved: [] }>()
-const draft = ref<BuildingDraft>({
+const emptyDraft = (): BuildingDraft => ({
   district_id: null,
   street: '',
   number: '',
@@ -15,6 +15,8 @@ const draft = ref<BuildingDraft>({
   latitude: null,
   services: [],
 })
+const draft = ref(emptyDraft())
+const fieldsKey = ref(0)
 const busy = ref(false)
 const error = ref('')
 const saved = ref('')
@@ -34,6 +36,8 @@ async function submit() {
       },
     })
     saved.value = result.label
+    draft.value = emptyDraft()
+    fieldsKey.value++
     emit('saved')
   } catch (cause) {
     error.value = errorMessage(cause)
@@ -48,7 +52,7 @@ async function submit() {
     <summary>Добавить адрес</summary>
     <p class="muted">Заполните адрес и отметьте услуги, доступные жителям дома.</p>
     <form v-if="catalog" class="stack" aria-label="Добавление адреса" @submit.prevent="submit">
-      <BuildingFields v-model="draft" :catalog="catalog" :disabled="busy" />
+      <BuildingFields :key="fieldsKey" v-model="draft" :catalog="catalog" :disabled="busy" />
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <p v-if="saved" class="notice" role="status">Адрес сохранён: {{ saved }}</p>
       <button

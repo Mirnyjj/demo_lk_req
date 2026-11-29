@@ -36,6 +36,7 @@
   padding: 0.65rem;
   border-radius: 5px;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 .suggestions li:hover,
 .suggestions li[aria-selected='true'] {

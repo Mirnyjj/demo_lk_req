@@ -1,10 +1,10 @@
 from datetime import timedelta
-from ipaddress import ip_address
 
 from django.conf import settings
 from django.utils.crypto import salted_hmac
 
 from catalog.selectors import building_service
+from config.client_ip import client_ip as trusted_client_ip
 from config.errors import ApiFailure
 
 from .classifier import classify
@@ -13,13 +13,7 @@ from .tokens import confirmation_token, confirmed
 
 
 def client_ip(request):
-    try:
-        address = ip_address(request.META.get("REMOTE_ADDR", ""))
-        if any(address in network for network in settings.REPORT_TRUSTED_PROXIES):
-            address = ip_address(request.META.get("HTTP_X_REAL_IP", str(address)))
-        return str(address)
-    except ValueError:
-        return "unknown"
+    return trusted_client_ip(request)
 
 
 def lock_ip_rate(address):

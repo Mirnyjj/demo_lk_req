@@ -77,7 +77,7 @@ def backend_checks() -> int:
     ):
         command = ["uv", "run", "--frozen"]
         if (ROOT / ".env").is_file():
-            command.extend(["--env-file", str(ROOT / ".env")])
+            command.extend(["--env-file", "../.env"])
         result = run([*command, *arguments], folder)
         if result:
             return result

@@ -8,9 +8,11 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
   let socket: WebSocket | undefined
   let heartbeat: ReturnType<typeof createLiveHeartbeat> | undefined
   let reconnect: ReturnType<typeof setTimeout>
+  let opening: ReturnType<typeof setTimeout>
   let poll: ReturnType<typeof setInterval> | undefined
   let queuedRefresh: ReturnType<typeof setTimeout> | undefined
   let stopped = false
+  let connecting = false
   let reconnectDelay = 1000
   const seen = new Set<string>()
 
@@ -33,12 +35,14 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
   function disconnect() {
     const previous = socket
     socket = undefined
+    clearTimeout(opening)
     heartbeat?.stop()
     heartbeat = undefined
     previous?.close()
   }
 
   function connectionLost() {
+    connecting = false
     const wasConnected = connected.value
     disconnect()
     connected.value = false
@@ -50,10 +54,11 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
   }
 
   function connect() {
-    if (stopped) return
+    if (stopped || connecting || connected.value) return
     clearTimeout(reconnect)
     disconnect()
     connected.value = false
+    connecting = true
     schedulePoll()
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     try {
@@ -62,10 +67,13 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
       const lost = () => {
         if (!stopped && socket === current) connectionLost()
       }
+      opening = setTimeout(lost, 10_000)
       const keepalive = createLiveHeartbeat(current, lost)
       heartbeat = keepalive
       current.addEventListener('open', () => {
         if (stopped || socket !== current) return
+        clearTimeout(opening)
+        connecting = false
         connected.value = true
         reconnectDelay = 1000
         schedulePoll()
@@ -91,10 +99,18 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
     }
   }
 
+  function online() {
+    if (connected.value) {
+      resync()
+      return
+    }
+    connect()
+  }
+
   onMounted(() => {
     connect()
     document.addEventListener('visibilitychange', visibleRefresh)
-    window.addEventListener('online', connect)
+    window.addEventListener('online', online)
   })
   onBeforeUnmount(() => {
     stopped = true
@@ -103,7 +119,7 @@ export function useLive(refresh: () => void, versions: Map<string, number>, inva
     clearInterval(poll)
     disconnect()
     document.removeEventListener('visibilitychange', visibleRefresh)
-    window.removeEventListener('online', connect)
+    window.removeEventListener('online', online)
   })
   return connected
 }

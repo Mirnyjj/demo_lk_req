@@ -14,8 +14,12 @@ const reason = ref('')
 const priority = ref<Priority | null>(null)
 const repair = ref('')
 const target = ref('')
-const { candidates, mergeError, loadingCandidates, loadCandidates, cancelCandidates } = useMergeCandidates()
+const { candidates, candidateOptions, mergeError, loadingCandidates, loadCandidates, cancelCandidates } =
+  useMergeCandidates()
 const { run, busy, error } = useAction(() => emit('refresh'))
+const version = ref(props.incident.version)
+const stale = computed(() => version.value !== props.incident.version)
+const canSubmit = computed(() => !busy.value && !stale.value && !!reason.value.trim())
 const priorities = [
   { value: null, label: 'Автоматический' },
   ...(['P1', 'P2', 'P3'] as const).map((value) => ({ value, label: value })),
@@ -25,15 +29,9 @@ const repairs = computed(() =>
     .filter(({ status }) => status === 'ACTIVE')
     .map(({ id, description }) => ({ value: id, label: description || id })),
 )
-const candidateOptions = computed(() =>
-  candidates.value.map(({ id, building, effective_priority }) => ({
-    value: id,
-    label: `${building} · ${effective_priority} · ${id.slice(0, 8)}`,
-  })),
-)
-
 function choose(selected: Action) {
   action.value = selected
+  version.value = props.incident.version
   error.value = ''
   reason.value = ''
   priority.value = props.incident.manual_priority
@@ -44,17 +42,13 @@ function choose(selected: Action) {
 }
 
 function claim() {
-  void run(() =>
-    operate('incidents', props.incident.id, 'claim', {
-      version: props.incident.version,
-    }),
-  )
+  void run(() => operate('incidents', props.incident.id, 'claim', { version: props.incident.version }))
 }
 
 async function submit() {
-  if (!action.value || !reason.value.trim()) return
+  if (!action.value || !canSubmit.value) return
   const payload: Record<string, string | number | null> = {
-    version: props.incident.version,
+    version: version.value,
     reason: reason.value.trim(),
   }
   if (action.value === 'priority') payload.priority = priority.value
@@ -111,6 +105,9 @@ async function submit() {
       </button>
     </div>
     <form v-if="action" class="stack action-form" @submit.prevent="submit">
+      <p v-if="stale" class="notice warning" role="alert">
+        Запись изменилась. Отмените действие и откройте форму заново.
+      </p>
       <label v-if="action === 'priority'" class="field">
         Ручной приоритет
         <AppSelect v-model="priority" :options="priorities" aria-label="Ручной приоритет" />
@@ -140,7 +137,7 @@ async function submit() {
       </label>
       <label class="field">Причина <textarea v-model="reason" required rows="2" /></label>
       <div class="actions">
-        <button class="button primary" type="submit" :disabled="busy || !reason.trim()">Подтвердить</button>
+        <button class="button primary" type="submit" :disabled="!canSubmit">Подтвердить</button>
         <button class="button quiet" type="button" :disabled="busy" @click="action = null">Отмена</button>
       </div>
     </form>

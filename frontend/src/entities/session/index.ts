@@ -1,2 +1,2 @@
-export { useResidentAccount } from './model/useResidentAccount'
+export { isResidentSessionError, useResidentAccount } from './model/useResidentAccount'
 export { useStaff } from './model/useStaff'

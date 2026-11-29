@@ -12,9 +12,9 @@ RESOLVE_URL = f"{ADDRESS_URL}/resolve"
 
 
 @pytest.fixture
-def provider(monkeypatch):
-    monkeypatch.setenv("DADATA_API_KEY", "private-test-key")
-    monkeypatch.setenv("DADATA_SEARCH_CITY", "Теплогород")
+def provider(monkeypatch, settings):
+    settings.DADATA_API_KEY = "private-test-key"
+    settings.DADATA_SEARCH_CITY = "Теплогород"
     requests = []
 
     def open_request(request, *, timeout):
@@ -121,8 +121,8 @@ def test_address_resolution_requires_csrf_and_untampered_suggestion(demo, provid
 
 
 @pytest.mark.django_db
-def test_provider_outage_preserves_local_addresses(demo, monkeypatch):
-    monkeypatch.setenv("DADATA_API_KEY", "private-test-key")
+def test_provider_outage_preserves_local_addresses(demo, monkeypatch, settings):
+    settings.DADATA_API_KEY = "private-test-key"
 
     def unavailable(*args, **kwargs):
         raise URLError("offline")
@@ -137,9 +137,9 @@ def test_provider_outage_preserves_local_addresses(demo, monkeypatch):
     assert client.get(ADDRESS_URL, urls).status_code == 503
 
 
-def test_map_config_contains_only_browser_key(client, monkeypatch):
-    monkeypatch.setenv("DADATA_API_KEY", "private-test-key")
-    monkeypatch.setenv("YANDEX_MAPS_API_KEY", "browser-key")
+def test_map_config_contains_only_browser_key(client, settings):
+    settings.DADATA_API_KEY = "private-test-key"
+    settings.YANDEX_MAPS_API_KEY = "browser-key"
     response = client.get("/api/v1/public/map-config")
     assert response.status_code == 200
     assert response.json() == {"yandex_api_key": "browser-key"}

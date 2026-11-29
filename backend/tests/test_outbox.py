@@ -81,7 +81,7 @@ def test_late_failure_cannot_override_manual_revision(demo, send_report):
 
 
 @pytest.mark.django_db
-def test_failed_repair_requires_an_explicit_new_version(demo, send_report):
+def test_failed_repair_requires_an_explicit_new_version(demo, send_report, client):
     from events.execution import mark_failure
     from events.models import OutboxEvent
     from events.reconcile import reconcile
@@ -121,9 +121,13 @@ def test_failed_repair_requires_an_explicit_new_version(demo, send_report):
         ).state
         == "SENT"
     )
+    health = client.get("/api/v1/health/ready")
+    assert health.status_code == 200
+    assert health.json()["repair_processing_failures"] == 1
 
     new = reprocess_repair(work.pk, work.version, None)
     assert new.version == work.version + 1
+    assert client.get("/api/v1/health/ready").json()["repair_processing_failures"] == 0
     revision = new.revisions.get(version=new.version)
     assert revision.before == revision.after
     assert revision.after["building_ids"] == [demo[0].pk]

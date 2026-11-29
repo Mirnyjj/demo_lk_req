@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from config.api import DispatchPagination, read
 from config.errors import ApiFailure
+from config.login_rate_limit import clear_login_attempts, reserve_login_attempt
 from config.session import LoginBody
 from reports.models import Report
 from reports.tokens import status_token
@@ -47,11 +48,13 @@ class LoginView(NoStoreView):
     def post(self, request):
         credentials = read(LoginBody, request.data)
         credentials["username"] = username_key(credentials["username"])
+        rate_key = reserve_login_attempt(request, credentials["username"])
         user = authenticate(request, **credentials)
         if user is None:
             raise ApiFailure(
                 "BAD_CREDENTIALS", 401, "Неверное имя пользователя или пароль."
             )
+        clear_login_attempts(rate_key)
         return sign_in(request, resident_profile(user), 200)
 
 
@@ -61,6 +64,15 @@ class LogoutView(ResidentView):
     def post(self, request):
         logout(request)
         return Response(status=204)
+
+
+class SessionView(NoStoreView):
+    @extend_schema(responses={200: ProfileResponse, 204: OpenApiResponse()})
+    def get(self, request):
+        profile = getattr(request.user, "resident_profile", None)
+        if profile is None:
+            return Response(status=204)
+        return Response(profile_data(profile))
 
 
 @method_decorator(csrf_protect, name="dispatch")

@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
+import { watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { AppSelect } from '@/shared/ui'
 import { useResidentAccount } from '@/entities/session'
 import { AddressStatus } from '@/widgets/address-status'
 import { useResidentForm } from '@/features/report-submission'
 import { serviceLabel } from '@/entities/service'
 
-const { profile } = storeToRefs(useResidentAccount())
+const account = useResidentAccount()
+const { profile, authRequired } = storeToRefs(account)
+const router = useRouter()
+watch(authRequired, (required) => {
+  if (required) void router.replace({ path: '/login', query: { next: '/' } })
+})
 const {
   address,
   service,
@@ -23,11 +30,11 @@ const {
   submit,
   useSuggested,
   startNew,
-} = useResidentForm(profile)
+} = useResidentForm(profile, account.handleError)
 </script>
 
 <template>
-  <div class="resident-page">
+  <div v-if="profile" class="resident-page">
     <div class="page-container portal-grid">
       <section class="panel report-form" aria-labelledby="resident-form-title">
         <h2 id="resident-form-title" tabindex="-1">Сообщить о проблеме</h2>
@@ -37,7 +44,10 @@ const {
             <strong>{{ address?.label }}</strong
             ><RouterLink to="/account">Изменить адрес и услуги</RouterLink>
           </div>
-          <p v-if="!serviceOptions.length" class="notice warning" role="status">
+          <p v-if="address && !address.services.length" class="notice warning" role="status">
+            По этому адресу пока нет обслуживаемых услуг для новых обращений.
+          </p>
+          <p v-else-if="!serviceOptions.length" class="notice warning" role="status">
             В кабинете не выбраны обслуживаемые услуги. Проверьте настройки профиля.
           </p>
           <div class="field">
@@ -76,7 +86,7 @@ const {
             </p>
             <div class="actions">
               <button
-                v-if="address?.services.includes(confirmation.service)"
+                v-if="serviceOptions.includes(confirmation.service)"
                 class="button secondary"
                 type="button"
                 @click="useSuggested(confirmation.service)"
@@ -89,6 +99,9 @@ const {
             </div>
           </div>
           <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+          <p class="field-hint">
+            <a href="/privacy" target="_blank" rel="noopener">Политика обработки персональных данных</a>
+          </p>
           <div class="actions">
             <button
               v-if="!confirmation && !expired"

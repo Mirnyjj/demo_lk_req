@@ -7,7 +7,7 @@ from django.db import close_old_connections, connections
 
 from config.errors import ApiFailure
 from dispatch.actions import apply_action
-from dispatch.models import Incident, IncidentMembership
+from dispatch.models import OPEN_STATES, Incident, IncidentBucket, IncidentMembership
 from reports.models import Report
 from reports.processing import process_report
 
@@ -40,6 +40,10 @@ def test_simultaneous_threshold_creates_one_incident(demo, send_report):
         reports[2:],
     )
     incident = Incident.objects.get()
+    bucket = IncidentBucket.objects.get(building=demo[0], service=incident.service)
+    assert bucket.incident_id == incident.pk
+    assert bucket.incident.state in OPEN_STATES
+    assert bucket.incident.service == bucket.service
     assert incident.vote_count == 4
     assert (
         IncidentMembership.objects.filter(

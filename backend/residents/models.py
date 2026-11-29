@@ -17,6 +17,8 @@ class ResidentProfile(models.Model):
     email = models.EmailField()
     building = models.ForeignKey("catalog.Building", on_delete=models.PROTECT)
     services = models.JSONField(default=list)
+    consent_version = models.CharField(max_length=40, blank=True)
+    consented_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [

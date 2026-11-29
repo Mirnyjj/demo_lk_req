@@ -19,7 +19,7 @@ def _recover(kind, entity, current, now):
         current,
         now,
     )
-    if event.state != OutboxEvent.State.SENT:
+    if event is None or event.state != OutboxEvent.State.SENT:
         return
     OutboxEvent.objects.filter(
         pk=event.pk,
