@@ -55,6 +55,21 @@ SELECT app, name FROM django_migrations ORDER BY app, name;
 SQL
 }
 
+wait_for_ready() {
+    local response attempt
+    for attempt in {1..20}; do
+        if response=$(curl -fsS --noproxy '*' --connect-to "$host:443:127.0.0.1:443" \
+            --max-time 12 "https://$host/api/v1/health/ready") \
+            && grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' <<< "$response"; then
+            printf '%s\n' "$response"
+            return 0
+        fi
+        sleep 3
+    done
+    echo 'Application did not become ready over HTTPS' >&2
+    return 1
+}
+
 before=$(migration_snapshot)
 rollback() {
     local result=$?
@@ -65,7 +80,8 @@ rollback() {
             cp -p "$backup/$file" "$file"
         done
         cat "$backup/server-nginx.conf" > "$state/nginx.conf"
-        "${compose[@]}" up -d --no-deps --no-build --wait --wait-timeout 120 web worker beat nginx </dev/null
+        "${compose[@]}" up -d --no-deps --no-build web worker beat nginx </dev/null
+        wait_for_ready
         "${compose[@]}" exec -T nginx nginx -s reload </dev/null
     else
         echo "Migration state changed. Database backup is in $backup. Operator recovery is required." >&2
@@ -85,11 +101,10 @@ for file in "${files[@]}"; do
 done
 cat "$stage/nginx.conf" > "$state/nginx.conf"
 "${compose[@]}" run -T --rm --no-deps migrate </dev/null
-"${compose[@]}" up -d --no-deps --no-build --wait --wait-timeout 180 web worker beat nginx </dev/null
+"${compose[@]}" up -d --no-deps --no-build web worker beat nginx </dev/null
+wait_for_ready
 "${compose[@]}" exec -T nginx nginx -t </dev/null
 "${compose[@]}" exec -T nginx nginx -s reload </dev/null
-curl -fsS --noproxy '*' --connect-to "$host:443:127.0.0.1:443" --max-time 5 \
-    --retry 12 --retry-all-errors --retry-delay 2 "https://$host/api/v1/health/ready"
 printf '%s\n' "$revision" > "$state/current-release"
 trap - ERR
 printf '\nDeployed %s\n' "$revision"
