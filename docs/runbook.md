@@ -54,7 +54,7 @@ python tools/smoke.py
 
 ### Автодеплой из main
 
-Full CI публикует архив с Docker-образами, проверенными в этом же прогоне на SHA `main`. GitHub Actions передаёт его по SSH после успешных тестов и сверяет, что SHA ещё находится на вершине `main`. Окружение `production` допускает только эту ветку. В нём хранятся секрет `PRODUCTION_SSH_KEY` и переменная `PRODUCTION_SSH_KNOWN_HOSTS` с проверенным публичным ключом сервера.
+Full CI передаёт Docker-образы напрямую по SSH с того же runner, который проверил их на SHA `main`. После успешных тестов job сверяет, что SHA ещё находится на вершине `main`. Хранилище артефактов GitHub для передачи релиза не используется. Окружение `production` допускает только `main`. В нём хранятся секрет `PRODUCTION_SSH_KEY` и переменная `PRODUCTION_SSH_KNOWN_HOSTS` с проверенным публичным ключом сервера. Для проверок других веток используется окружение `ci`.
 
 На сервере отдельная учётная запись `heat-deploy` принимает ключ с `restrict` и принудительным запуском `infra/deploy-entrypoint.sh`. Установите `deploy-entrypoint.sh`, `deploy-release.sh` и `extract-release.py` с владельцем root в `/usr/local/lib/heat-dispatcher-deploy`. Разрешите `heat-deploy` выполнять через `sudo -n` только установленный `deploy-release.sh`. После ротации ключа проверьте, что подключение с командой `id` отклоняется.
 
